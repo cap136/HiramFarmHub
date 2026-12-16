@@ -4,7 +4,7 @@
  * The Supplies tab on the Hiram Farm Hub talks to this one script.
  *
  * SETUP
- * 1. In a new Google Sheet named Hiram Farm Supplies, open Extensions > Apps Script, paste this file, and run setup() once and approve the permissions.
+ * 1. SHEET_ID below is the "Hiram Farm Supplies" sheet. Run setup() once and approve the permissions.
  *    It makes any missing tabs and two codes in the Settings tab: staffCode (share with farm staff) and adminCode (yours).
  * 2. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Copy the link that ends in /exec.
  * 3. Put that link in data/supplies.js in the site's GitHub repo.
@@ -12,7 +12,7 @@
  *
  * UPDATING: paste this whole file over Code.gs, then Deploy > Manage deployments > pencil > New version > Deploy.
  */
-const SHEET_ID = '';
+const SHEET_ID = '1ZzJC04JltXxBX-oHNBvtrXc_VWIaSAJRpTFhxrsD7Uo';
 function book_() { return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActive(); }
 
 const TABS = {
@@ -35,7 +35,7 @@ function setup() {
     let sh = ss.getSheetByName(name);
     if (!sh) sh = ss.insertSheet(name);
     if (sh.getLastRow() === 0) sh.appendRow(TABS[name]);
-    sh.getRange(1, 1, 1, TABS[name].length).setFontWeight('bold').setBackground('#007ac9').setFontColor('#ffffff');
+    sh.getRange(1, 1, 1, TABS[name].length).setFontWeight('bold').setBackground('#2e6b3a').setFontColor('#ffffff');
     sh.setFrozenRows(1);
   });
   /* plain text, so an item named 3-4 or a date stays the way it was typed */
