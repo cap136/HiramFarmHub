@@ -48,6 +48,7 @@ function shareStamp(){
  const was=n=>{const a=[];for(let x=n;x&&x!==view;x=x.parentElement)a.unshift([...x.parentElement.children].filter(c=>!c.classList.contains("pe-layer")&&!c.classList.contains("pe-draw")).indexOf(x));return "v."+a.join(".")};
  const name=(n,key)=>{if(n.dataset.pe)return;const old=was(n);n.dataset.pe=key;moveEdits(old,key)};
  view.querySelectorAll(".ucover:not(.lcover)").forEach((n,i)=>{if(!i)name(n,"s.c-"+k.replace(/-.*$/,""))});
+ {const h=k==="help"&&view.querySelector(".hpage>h2");if(h)name(h,"s.c-help.0")}
  view.querySelectorAll(HEADS).forEach(n=>{if(n.dataset.pe||n.dataset.bind||n.closest(".ucover,.pe-free,.pe-layer,button,a,[data-bind]")||n.querySelector("[data-bind]"))return;const t=norm(n.textContent);if(!t||/\d/.test(t)||t.length>70)return;name(n,"s.h-"+t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""))});
 }
 /* edits made before headers were shared, saved by their place on one page */
@@ -58,16 +59,32 @@ function moveEdits(old,key){
  if(n){MIG.add(pk);if(DIRTY.has(pk)){DIRTY.add(SITE);lsSet(LS+"-dirty",[...DIRTY]);lsSet(LS,E)}}
 }
 /* a renamed section band renames its button in the top bar */
-function nameTabs(){const sp=SP();document.querySelectorAll("#crumbs button[data-go]").forEach(b=>{const k=b.dataset.go;if(!k||/^[ul]\d/.test(k))return;if(b.dataset.was==null)b.dataset.was=b.textContent;const d=sp&&sp.el["s.c-"+k+".0"],t=d&&d.t?norm(d.t):b.dataset.was;if(b.textContent!==t)b.textContent=t});orderTabs()}
+let TD=null,TDX=0;
+const TITLE={find:"Find activities"};/* bands whose words differ from their tab */
+const tabName=k=>{const sp=SP(),d=sp&&sp.el["s.c-"+(k||"home")+".0"];return d&&d.t?norm(d.t):""};
+const tabText=b=>b.querySelector("svg")?b.lastChild:b;
+let TN=null;
+function nameTabs(){if(TD||TN)return;
+ document.querySelectorAll("#crumbs button[data-go],[data-tn]").forEach(b=>{const k=b.dataset.tn!=null?b.dataset.tn:b.dataset.go;if(/^[ul]\d/.test(k))return;const x=tabText(b);if(b.dataset.was==null)b.dataset.was=x.textContent;const t=tabName(k)||b.dataset.was;if(x.textContent!==t)x.textContent=t});orderTabs()}
+/* rename a tab right in the bar: tap the tab of the page you're on (so two taps on any tab). The name changes everywhere the tab is mentioned. */
+function renameTab(b){const k=b.dataset.go,was=b.dataset.was,now=norm(tabText(b).textContent),i=document.createElement("input");
+ i.className="pe-tabname";i.value=now;i.maxLength=40;i.setAttribute("aria-label","Name of this tab");const fit=()=>i.style.width=Math.max(5,i.value.length+2)+"ch";fit();b.hidden=true;b.after(i);TN=i;i.focus();i.select();
+ const done=keep=>{if(TN!==i)return;TN=null;const t=norm(i.value);i.remove();b.hidden=false;if(!keep||t===now){nameTabs();return}
+  snap();const sp=SP(true),p="s.c-"+(k||"home")+".0",d=Object.assign({},sp.el[p]);
+  if(!t||t===was){delete d.t;delete d.o}else{d.t=t;d.o=TITLE[k]||was}
+  if(Object.keys(d).length)sp.el[p]=d;else delete sp.el[p];save([SITE]);rerender();nameTabs();setTimeout(()=>say("Renamed everywhere"),0)};
+ i.addEventListener("input",fit);i.addEventListener("blur",()=>done(true));i.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();done(true)}})}
+document.addEventListener("click",e=>{const b=ON&&e.target.closest&&e.target.closest("#crumbs button[data-go]");if(!b||/^[ul]\d/.test(b.dataset.go)||(location.hash||"").slice(1)!==b.dataset.go||Date.now()-TDX<400)return;e.preventDefault();e.stopImmediatePropagation();const k=b.dataset.go;/* a fast second tap lands before the page has redrawn */setTimeout(()=>{const n=document.querySelector(`#crumbs button[data-go="${k}"]`);if(n&&!TN)renameTab(n)},b.getAttribute("aria-current")?0:120)},true);
+{const c=document.getElementById("crumbs");if(c)new MutationObserver(nameTabs).observe(c,{childList:true})}
 /* the order of the buttons in the top bar: drag them while editing. Home stays first. Saved in "_site" as tabs:[...], so it's the same on every page. */
 const tabBtns=()=>[...document.querySelectorAll("#crumbs button[data-go]")].filter(b=>b.dataset.go&&!/^[ul]\d/.test(b.dataset.go));
-function tabLook(L){L.forEach((b,i)=>{b.classList.remove("reqb","reqb2","helpb");b.classList.add(i?"reqb2":"reqb");b.title=ON?"Drag to move this tab, or hold Shift and press an arrow key":""})}
+function tabLook(L){L.forEach((b,i)=>{b.classList.remove("reqb","reqb2","helpb");b.classList.add(i?"reqb2":"reqb");b.title=ON?"Drag to move. Tap twice to rename.":""})}
 function orderTabs(){const L=tabBtns();if(!L.length)return;const o=(SP()||{}).tabs;
  /* a tab added to the site later goes next to the one it came after */
  if(o){const k=L.map(b=>b.dataset.go),a=o.filter(x=>k.includes(x));k.forEach((x,i)=>{if(!a.includes(x))a.splice(i?a.indexOf(k[i-1])+1:0,0,x)});const par=L[0].parentNode;if(a.some((x,i)=>x!==k[i]))a.forEach(x=>par.appendChild(L.find(b=>b.dataset.go===x)))}
  tabLook(tabBtns())}
 function saveTabs(before){const L=tabBtns(),k=L.map(b=>b.dataset.go);if(k.join()===before)return;snap();SP(true).tabs=k;save([SITE]);tabLook(L);setTimeout(()=>say("Tab moved on every page"),0)}
-let TD=null,TDX=0;
+
 document.addEventListener("pointerdown",e=>{const b=ON&&!e.button&&e.target.closest&&e.target.closest("#crumbs button[data-go]");if(!b||!tabBtns().includes(b))return;TD={b,id:e.pointerId,x:e.clientX,y:e.clientY,was:tabBtns().map(x=>x.dataset.go).join()};});
 document.addEventListener("pointermove",e=>{if(!TD||e.pointerId!==TD.id)return;if(!TD.on){if(Math.hypot(e.clientX-TD.x,e.clientY-TD.y)<7)return;TD.on=1;TD.b.classList.add("pe-tabdrag");try{TD.b.setPointerCapture(e.pointerId)}catch(x){}}
  e.preventDefault();const L=tabBtns(),i=L.indexOf(TD.b),t=L.find(b=>{const r=b.getBoundingClientRect();return b!==TD.b&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top-4&&e.clientY<=r.bottom+4});if(!t)return;

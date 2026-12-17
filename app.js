@@ -21,13 +21,13 @@ const link=h=>/^https/.test(h)?`href="${h}" target="_blank" rel="noopener"`:`hre
 const TOP=[["find","Find"],["ta","Task analysis"],["lanyards","Lanyard cards"],["visuals","Visuals"],["supplies","Supplies"],["day","Daily schedule"],["req","Requirements"],["train","Training"],["ref","Reference"]];
 function crumbs(l,g){
  const u=l&&(l.u||l),h=(location.hash||"").slice(1);
- $("#crumbs").innerHTML=(!h?"":`<button data-go="" class="homeb" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>`)+(l&&l.u?`<button data-go="u${u.n}-plans">${esc(themeName(u))}</button>`:"")+TOP.map(([k,t],i)=>`<button class="${i?"reqb2":"reqb"}" data-go="${k}"${h===k||h.startsWith(k+"-")||(k==="visuals"&&h.startsWith("vis-"))?' aria-current="page"':""}>${t}</button>`).join("")+`<button class="helpb" data-go="help">Help</button>`}
+ $("#crumbs").innerHTML=(!h&&!EDITING()?"":`<button data-go="" class="homeb"${h?"":' aria-current="page"'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>`)+(l&&l.u?`<button data-go="u${u.n}-plans">${esc(themeName(u))}</button>`:"")+TOP.map(([k,t],i)=>`<button class="${i?"reqb2":"reqb"}" data-go="${k}"${h===k||h.startsWith(k+"-")||(k==="visuals"&&h.startsWith("vis-"))?' aria-current="page"':""}>${t}</button>`).join("")+`<button class="helpb" data-go="help">Help</button>`}
 function startHere(){if(store.get("hidestart",false))return `<p class="noprint" style="margin:10px 0 0"><button class="starthide" data-act="showstart">Show "Start here"</button></p>`;
  return `<section class="start noprint" aria-label="Start here"><h2>Start here</h2><p>What do you need today?</p>
  <div class="sgrid">
   <div class="scard"><h3>Run an activity</h3><ol><li>Pick an area below.</li><li>Pick an activity.</li><li>Offer choices, follow the steps and note how it went.</li></ol><button class="btn" data-go="u1-plans">See animal care activities</button></div>
-  <div class="scard"><h3>Print a support</h3><p>Step strips, job choices, break choices, signs, help cards and staff sheets.</p><button class="btn" data-go="visuals">Open visuals</button></div>
-  <div class="scard"><h3>Get staff ready</h3><p>10 training topics, the Ohio rules in plain words, and cards for lanyards.</p><button class="btn" data-go="train">Open training</button></div>
+  <div class="scard"><h3>Print a support</h3><p>Step strips, job choices, break choices, signs, help cards and staff sheets.</p><button class="btn" data-go="visuals">Open <span data-tn="visuals">visuals</span></button></div>
+  <div class="scard"><h3>Get staff ready</h3><p>10 training topics, the Ohio rules in plain words, and cards for lanyards.</p><button class="btn" data-go="train">Open <span data-tn="train">training</span></button></div>
  </div><button class="starthide" data-act="hidestart">Hide "Start here"</button></section>`}
 function home(){
  setCat(null);crumbs();
@@ -279,7 +279,7 @@ const TOUR={on:false,i:0,steps:[
  {go:"l1",sel:".pbox",t:"The activity plan",x:"Supplies, steps, how to help, choices, safety and what to write down."},
  {go:"u1",sel:".umenu",t:"Supplies list",x:"Each area lists what its activities use, with safety notes."},
  {go:"",sel:".crumbs",t:"Everything else is up here",x:"Cards, visuals, supplies, the daily schedule, rules, training and skills."},
- {go:"",sel:".crumbs .helpb",t:"Help is always here",x:"Answers to common questions. You can take this tour again from there."}]};
+ {go:"",sel:'.crumbs [data-go="help"]',t:"Help is always here",x:"Answers to common questions. You can take this tour again from there."}]};
 function tourStart(){TOUR.on=true;TOUR.i=0;tourGo()}
 function tourEnd(){TOUR.on=false;const t=$("#tour");if(t)t.remove();store.set("seen",1)}
 function tourGo(){const st=TOUR.steps[TOUR.i];if(st.go===""&&store.get("hidestart",false)&&st.sel===".start"){TOUR.i++;return tourGo()}
@@ -307,27 +307,27 @@ document.addEventListener("keydown",e=>{if(!TOUR.on)return;if(e.key==="Escape")t
 /* ---------- Help (#help) ---------- */
 function helpPage(){crumbs();setCat(null);
  const faq=[
-  ["Do staff or farmers need accounts?","No. Nobody signs in to use the site. Only the Supplies tab asks for a staff code. Get it from your supply coordinator."],
+  ["Do staff or farmers need accounts?","No. Nobody signs in to use the site. Only the {supplies|Supplies} tab asks for a staff code. Get it from your supply coordinator."],
   ["Is any information about farmers on this site?","No, and please keep it that way. Don't type names, birthdays, health details, service plans or Medicaid numbers anywhere on it. Use Hiram Farm's own record system for those."],
   ["Where do my check marks go?","They stay in this browser on this device. Another phone or computer starts fresh, and clearing your browser history erases them."],
   ["Can farmers use the site themselves?","Yes. The step strips, choice boards and activity pages are written in plain words. Open one on a tablet or print it."],
   ["How do I change something?","Tap Admin and type the PIN. Then tap any words, boxes or pictures to change them. It saves when you tap off."],
-  ["How do I print a visual?","Open Visuals, tap Add to print on the pages you want, then Print. You can fit 1, 2, 4, 6 or 9 on a sheet. Use landscape and turn on background graphics."],
+  ["How do I print a visual?","Open {visuals|Visuals}, tap Add to print on the pages you want, then Print. You can fit 1, 2, 4, 6 or 9 on a sheet. Use landscape and turn on background graphics."],
   ["Are these activities ready to use?","They're starter drafts. Check them against the person's plan, Hiram Farm's safety rules and the real space before you use them."],
   ["Can I count the training topics as required hours?","Ask the program director. Hiram Farm decides what counts and keeps the records."],
-  ["Who do I ask about a rule?","The program director first. The Requirements page links to each rule."]];
+  ["Who do I ask about a rule?","The program director first. The {req|Requirements} page links to each rule."]];
  V().innerHTML=`<section class="card hpage"><h2>Help</h2><p class="lede">How to use the hub, in plain words.</p>
  <div class="hnav noprint"><button class="btn" data-act="tour">Take the 1-minute tour</button></div>
  <h3>Run an activity</h3><ol><li>Pick an <b>area</b> on the home page, then an <b>activity</b>.</li><li>Read <b>Safety</b> first and get the supplies.</li><li>Offer the <b>choices</b>.</li><li>Put the picture steps where the job happens.</li><li>Wait, then help only as much as needed.</li><li>Write down what the plan says to track.</li></ol>
- <h3>What each tab is for</h3><ul><li><b>Find:</b> search, or narrow the list by AFLS, EF or SEL tag.</li><li><b>Task analysis:</b> break a job into steps, build routines, then show or print them. Pictures come from Visuals Studio.</li><li><b>Lanyard cards:</b> small cards for staff to carry.</li><li><b>Visuals:</b> signs, steps, choice boards and staff sheets to print.</li><li><b>Supplies:</b> what each area has and needs.</li><li><b>Daily schedule:</b> sample days, and how to support each part.</li><li><b>Requirements:</b> Ohio rules in plain words, with links.</li><li><b>Training:</b> 10 topics for staff.</li><li><b>Reference:</b> the 12 skills and prompting.</li></ul>
- <h3>Questions</h3><div class="faq">${faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
+ <h3>What each tab is for</h3><ul><li><b><span data-tn="find">Find</span>:</b> search, or narrow the list by AFLS, EF or SEL tag.</li><li><b><span data-tn="ta">Task analysis</span>:</b> break a job into steps, build routines, then show or print them. Pictures come from Visuals Studio.</li><li><b><span data-tn="lanyards">Lanyard cards</span>:</b> small cards for staff to carry.</li><li><b><span data-tn="visuals">Visuals</span>:</b> signs, steps, choice boards and staff sheets to print.</li><li><b><span data-tn="supplies">Supplies</span>:</b> what each area has and needs.</li><li><b><span data-tn="day">Daily schedule</span>:</b> sample days, and how to support each part.</li><li><b><span data-tn="req">Requirements</span>:</b> Ohio rules in plain words, with links.</li><li><b><span data-tn="train">Training</span>:</b> 10 topics for staff.</li><li><b><span data-tn="ref">Reference</span>:</b> the 12 skills and prompting.</li></ul>
+ <h3>Questions</h3><div class="faq">${faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a).replace(/\{(\w+)\|([^}]+)\}/g,'<span data-tn="$1">$2</span>')}</p></details>`).join("")}</div>
  <p class="note">Pictures are from Microsoft's Fluent set (MIT license). Drafted by Caitlin Phillips, M.Ed., BCBA.</p></section>`}
 if(!store.get("seen",false)&&!location.hash)setTimeout(()=>$("#wel").classList.add("on"),300);
 /* lets edit.js (admin edit mode) reach the area looks and the current screen */
 window.YCH_APP={UT,EXTRA,PE,LN,PLN,TK,tagOpts,lines,get redraw(){return redraw}};
 route();
 setTimeout(invLive,400);
-(function(){let was=EDITING();new MutationObserver(()=>{const now=EDITING();if(now!==was){was=now;if(/^#(u\d+(-\w+)?|l\d+)$/.test(location.hash))route()}}).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
+(function(){let was=EDITING();new MutationObserver(()=>{const now=EDITING();if(now!==was){was=now;if(!location.hash)crumbs();if(/^#(u\d+(-\w+)?|l\d+)$/.test(location.hash))route()}}).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
  new MutationObserver(()=>{if(V().querySelector("[data-pf]:not([data-w]),[data-tag]:not([data-w]),[data-selpick]:not([data-w]),[data-matpick]:not([data-w])")){wireThemeEdits();V().querySelectorAll("[data-pf],[data-tag],[data-selpick],[data-matpick]").forEach(x=>x.dataset.w=1)}}).observe(V(),{childList:true});
  window.addEventListener("pe-data",()=>{if(!location.hash||/^#(u\d+|l\d+)/.test(location.hash))try{route()}catch(e){}})})();
 }

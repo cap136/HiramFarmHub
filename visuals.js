@@ -138,7 +138,7 @@ function sheet(V,id){
  sheetBar(id);V.innerHTML=`<div class="vis-sheet" aria-label="${esc(x.t)}"></div>`;
 }
 function sheetBar(id){const o=load(),x=o.list.find(y=>y.id===id);if(!x)return;const ed=EDITING(),L=inFold(o,o.folders.some(f=>f.id===x.g)?x.g:""),i=L.indexOf(x),pv=L[(i-1+L.length)%L.length],nx=L[(i+1)%L.length],n=PK.p.length;
- bar(`<div class="vis-bar noprint"><button type="button" class="btn ghost" data-go="visuals">All visuals${n?` (${n} picked)`:""}</button><h2${ed?` contenteditable="true" spellcheck="true"`:""}>${esc(x.t)}</h2>${ed?`<label class="vis-mv"><span>Folder</span>${foldSel(o,x.g,'data-bmove')}</label>`:""}${L.length>1?`<button type="button" class="btn ghost" data-go="${pv.id}" aria-label="Back to ${esc(pv.t)}">Back</button><button type="button" class="btn ghost" data-go="${nx.id}" aria-label="Next: ${esc(nx.t)}">Next</button>`:""}<button type="button" class="btn ghost" data-vpick="${x.id}" aria-pressed="false">Add to print</button><button type="button" class="btn" data-vprint="${x.id}">Print</button></div>${names(x)?`<p class="note vis-note noprint">${PRIV}</p>`:""}`);
+ bar(`<div class="vis-bar noprint"><button type="button" class="btn ghost" data-go="visuals">All <span data-tn="visuals">visuals</span>${n?` (${n} picked)`:""}</button><h2${ed?` contenteditable="true" spellcheck="true"`:""}>${esc(x.t)}</h2>${ed?`<label class="vis-mv"><span>Folder</span>${foldSel(o,x.g,'data-bmove')}</label>`:""}${L.length>1?`<button type="button" class="btn ghost" data-go="${pv.id}" aria-label="Back to ${esc(pv.t)}">Back</button><button type="button" class="btn ghost" data-go="${nx.id}" aria-label="Next: ${esc(nx.t)}">Next</button>`:""}<button type="button" class="btn ghost" data-vpick="${x.id}" aria-pressed="false">Add to print</button><button type="button" class="btn" data-vprint="${x.id}">Print</button></div>${names(x)?`<p class="note vis-note noprint">${PRIV}</p>`:""}`);
  marks();const b=document.getElementById("visbar"),h=b.querySelector("h2");
  if(ed){h.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape"){e.preventDefault();h.blur()}});h.addEventListener("blur",()=>{const o=load(),y=o.list.find(z=>z.id===id),v=h.innerText.replace(/\s+/g," ").trim();if(y&&v&&v!==y.t){y.t=v;save(o,"Renamed.")}if(y)h.textContent=y.t});
   b.querySelector("[data-bmove]").addEventListener("change",e=>{const o=load(),y=o.list.find(z=>z.id===id);y.g=e.target.value==="+"?addFold(o):e.target.value;save(o,"Moved to "+o.folders.find(f=>f.id===y.g).t+".");sheetBar(id)})}
@@ -167,7 +167,7 @@ function editing(fn){if(EDITING()){fn();return}PE().setOn(true);if(EDITING())set
 document.addEventListener("click",e=>{
  const c=s=>e.target.closest&&e.target.closest(s);let b;
  if(b=c("[data-vprint]")){print([{id:b.dataset.vprint,n:1}]);return}
- if(b=c("[data-vpick]")){pick(b.dataset.vpick);const t=document.querySelector('#visbar [data-go="visuals"]');if(t)t.textContent="All visuals"+(PK.p.length?` (${PK.p.length} picked)`:"");return}
+ if(b=c("[data-vpick]")){pick(b.dataset.vpick);const t=document.querySelector('#visbar [data-go="visuals"]');if(t){if(t.lastChild.nodeType===3)t.lastChild.remove();if(PK.p.length)t.append(` (${PK.p.length} picked)`)}return}
  if(b=c("[data-vt]")){const a=b.dataset.vt,x=PK.p.find(x=>x.id===b.dataset.id);
   if(a==="open")TOPEN=!TOPEN;else if(a==="clear"){PK.p=[];keep();marks();return}
   else if(a==="print"){print(PK.p,PK.up);return}else if(a==="up")PK.up=+b.dataset.n;else if(a==="plus")x.n=Math.min(40,x.n+1);else if(a==="less"){if(x.n>1)x.n--;else{pick(x.id,false);return}}
