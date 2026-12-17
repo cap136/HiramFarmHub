@@ -88,7 +88,7 @@ details.howto.mini{margin:6px 0 12px;padding:4px 12px;font-size:15px}details.how
 .ucover{position:relative;background:var(--soft,#e6f3fb);border:4px solid #13201f;border-radius:22px;padding:20px 20px 18px;color:#13201f;box-shadow:6px 6px 0 var(--line);overflow:hidden;margin-top:6px}
 .ucover .unum{font-family:"Lilita One";font-size:64px;line-height:.9;opacity:.9}.ucover .unum.long{font-size:clamp(30px,5.2vw,48px);line-height:1;max-width:calc(100% - 180px)}
 .ych-ph{display:none!important}
-.dayb summary{align-items:flex-start!important}.dtime{flex:0 0 96px;font-weight:900;padding-top:2px}.dname{flex:1}.defs{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.defs .chip{background:var(--soft,#e6f3fb);color:#13201f;border:1.5px solid #13201f;font-size:13px}.dayb.lit{border-left-color:#8b238f;background:#fbeefb;color:#13201f}.dfoc{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.dfoc select{font:inherit;font-weight:700;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px;max-width:100%}@media(max-width:560px){.dayb summary{flex-wrap:wrap}.dtime{flex:0 0 100%}}
+.dayb summary{align-items:flex-start!important}.dtime{flex:0 0 96px;font-weight:900;padding-top:2px}.dname{flex:1}.defs{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.defs .chip{background:var(--soft,#e6f3fb);color:#13201f;border:1.5px solid #13201f;font-size:13px}.dayb.lit{border-left-color:#8b238f;background:#fbeefb;color:#13201f}.dfoc{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.dfoc select{font:inherit;font-weight:700;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px;max-width:100%}@media(max-width:560px){.tgrow{flex-direction:column;gap:4px}.tgrow>b{flex:none}.tgbar input,.tgbar select{width:100%}.dayb summary{flex-wrap:wrap}.dtime{flex:0 0 100%}}
 @media(min-width:760px){.pf.pfw{grid-column:span 2}}.pfw li{margin:5px 0}.pfw p+p{margin-top:8px}
 .ucover h2{font-size:clamp(30px,5vw,42px);max-width:15ch;margin-top:4px}
 .ucover p{margin:6px 0 0;font-weight:800;max-width:40ch}
@@ -194,18 +194,26 @@ a.say,a.btn{text-decoration:none;display:inline-flex;align-items:center}
 @media print{.mast,.crumbs,.noprint{display:none!important}body{background:#fff}.wrap{max-width:none;padding:0}.card{border:0;box-shadow:none;padding:0;margin:0}.ws{border:0;padding:0}}
 </style>
 <style>
-.mast h1{max-width:none}.crumbs .reqb2,.crumbs .reqb2+.helpb{margin-left:0}.crumbs button{padding:6px 11px}
+.mast h1{max-width:none}.crumbs .reqb2,.crumbs .reqb2+.helpb{margin-left:0}.crumbs button{padding:6px 10px}.crumbs{gap:5px}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px}
 .acard{background:var(--card);color:var(--ink);border:3px solid var(--line);border-left-width:12px!important;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;box-shadow:4px 4px 0 var(--line);transition:transform .12s}
 .acard:hover{transform:translate(-2px,-2px)}.acard .n{font-size:16px;color:var(--mute)}.acard .meta{margin-top:auto;padding-top:8px}
 .pf-safety{background:#fff0df;border-radius:12px;padding:10px 12px;color:#13201f}.pbox .pgrid{gap:18px 22px}.pf li{margin:4px 0}
 .crumbs [aria-current=page]{background:var(--yel);color:#13201f;border-color:#13201f}
 .pf b{font-weight:900;color:var(--cat,inherit);font-size:15px}.mbox{color:var(--ink)}
+/* tags: one soft color per kind, like Thrive Bank */
+.tgs{display:flex;flex-wrap:wrap;gap:5px}.acard .tgs{margin-top:8px}
+.hft{font-size:13px;font-weight:700;line-height:1.35;border-radius:999px;padding:3px 10px;color:#13201f;background:#e8ecea;text-decoration:none}
+a.hft:hover,a.hft:focus-visible{text-decoration:underline}
+.tg-afls{background:#ffe8bd!important}.tg-ef{background:#d5f0e0!important}.tg-sel{background:#d9e7f9!important}.tg-it{background:#fff7e4;border:1px solid #d9b765}
+.tgrow{display:flex;gap:12px;align-items:baseline;margin:8px 0}.tgrow>b{flex:0 0 92px;font-weight:900}
+.tgbar{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}.tgbar input,.tgbar select{font:inherit;font-weight:700;border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card);color:var(--ink);max-width:100%;min-height:44px}.tgbar select[class]{color:#13201f}
+.tgedit{display:grid;gap:10px}.tgpick{border:2px solid #13201f;border-radius:12px;background:#fff;color:#13201f}.tgpick summary{cursor:pointer;padding:10px 12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}.tglist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:4px 14px;padding:4px 14px 14px}.tglist label{display:flex;gap:8px;align-items:center;min-height:34px;font-weight:700}.tgnew input{font:inherit;flex:1;min-width:0;border:2px solid #13201f;border-radius:8px;padding:4px 8px}
 .stdchips a.chip{text-decoration:none}.stdchips a.chip:hover{text-decoration:underline}
 .foot{margin:34px 0 70px;font-size:14px;font-weight:700;color:var(--mute);border-top:2px dashed var(--line);padding-top:12px}
 :root .ucover,:root .pbox,:root .tbox{color:#13201f}
-@media(max-width:560px){.mast{padding-top:16px}.crumbs button{padding:5px 10px;font-size:15px}.dayb summary{flex-wrap:wrap}.dtime{flex-basis:100%}}
-@media print{.foot,.ucover .art{display:none!important}.ucover,.pbox{box-shadow:none!important;border-width:2px}.pgrid{gap:10px!important}body{font-size:13px}}
+@media(max-width:560px){.tgrow{flex-direction:column;gap:4px}.tgrow>b{flex:none}.tgbar input,.tgbar select{width:100%}.mast{padding-top:16px}.crumbs button{padding:5px 10px;font-size:15px}.dayb summary{flex-wrap:wrap}.dtime{flex-basis:100%}}
+@media print{.hft{border:1px solid #999}.foot,.ucover .art{display:none!important}.ucover,.pbox{box-shadow:none!important;border-width:2px}.pgrid{gap:10px!important}body{font-size:13px}}
 </style>
 <main class="wrap">
 <nav class="crumbs noprint" id="crumbs" aria-label="Main"></nav>
@@ -217,7 +225,8 @@ a.say,a.btn{text-decoration:none;display:inline-flex;align-items:center}
 <div class="row"><button class="btn" data-act="weltour">Show me around (1 minute)</button><button class="btn ghost" data-act="weloff">I'll look around on my own</button></div></div></div>
 </main>
 <script src="data/areas.js"></script>
-<script src="data/plans.js"></script>
+<script src="data/plans.js?v=2"></script>
+<script src="data/tags.js?v=1"></script>
 <script src="data/inventory.js"></script>
 <script src="data/reference.js"></script>
 <script src="data/day.js"></script>
@@ -227,7 +236,7 @@ a.say,a.btn{text-decoration:none;display:inline-flex;align-items:center}
 <script src="data/supplies.js"></script>
 <script src="visuals.js"></script>
 <script src="supplies.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 <script src="data/site.js"></script>
 <script src="edit.js"></script>
 <script src="pe-editor.js"></script>

@@ -158,7 +158,7 @@ window.YCH_SAMPLES={
  },
  "14": {
   "title": "Sand and Finish a Wood Sign",
-  "time": "60 min",
+  "time": "1 hr",
   "goal": "Sand a piece until it is smooth, then add a finish.",
   "std": "Staying with a task, Checking work, Safety awareness",
   "mat": "Pre-cut wood\nSandpaper in 3 grits\nDust mask\nSafety glasses\nFood-safe or water-based finish\nFoam brush\nDrying rack",
@@ -194,7 +194,7 @@ window.YCH_SAMPLES={
  },
  "17": {
   "title": "Seasonal Wreaths",
-  "time": "60 min",
+  "time": "1 hr",
   "goal": "Design and make a wreath from farm materials.",
   "std": "Choice-making, Flexibility, Teamwork",
   "mat": "Wire or grapevine form\nDried flowers and greenery\nFloral wire or clips\nGarden snips\nRibbon\nPhoto examples",
@@ -302,7 +302,7 @@ window.YCH_SAMPLES={
  },
  "26": {
   "title": "Plan and Make Lunch",
-  "time": "60 min",
+  "time": "1 hr",
   "goal": "Plan, make and share a simple lunch.",
   "std": "Following steps, Teamwork, Safety awareness",
   "mat": "Picture recipe\nGroceries\nCutting boards\nSafety knife or crinkle cutter\nPan\nOven mitts\nFood thermometer",
@@ -470,7 +470,7 @@ window.YCH_SAMPLES={
  },
  "40": {
   "title": "Volunteer Together",
-  "time": "90 min",
+  "time": "1 hr 30 min",
   "goal": "Help a local group and be a valued part of it.",
   "std": "Teamwork, Staying with a task, Following steps",
   "mat": "Volunteer details sheet\nWork gloves\nWater bottles\nName tag\nThank-you cards",
@@ -494,7 +494,7 @@ window.YCH_SAMPLES={
  },
  "42": {
   "title": "Try a Community Class or Club",
-  "time": "60 min",
+  "time": "1 hr",
   "goal": "Find something ongoing to join, based on what the farmer likes.",
   "std": "Choice-making, Flexibility, Communication",
   "mat": "Interest card\nCommunity calendar\nPhone or tablet\nFirst visit plan",

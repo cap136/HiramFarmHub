@@ -7,6 +7,7 @@ Live at https://cap136.github.io/HiramFarmHub/. Starter drafts: check them again
 **Never put farmers' names, service plans, health details or Medicaid numbers in this repo or on the site.**
 
 - `data/areas.js`, `data/plans.js`: 8 areas and 48 starter activities
+- `data/tags.js`: AFLS, EF and SEL tags for each activity (suggestions, not scores)
 - `data/inventory.js`: what the activities use
 - `data/visuals.js`, `data/pics/`: printable visuals (pictures: Fluent Emoji by Microsoft, MIT license)
 - `data/day.js`, `data/requirements.js`, `data/training.js`, `data/reference.js`: the other tabs
