@@ -58,12 +58,29 @@ function moveEdits(old,key){
  if(n){MIG.add(pk);if(DIRTY.has(pk)){DIRTY.add(SITE);lsSet(LS+"-dirty",[...DIRTY]);lsSet(LS,E)}}
 }
 /* a renamed section band renames its button in the top bar */
-function nameTabs(){const sp=SP();document.querySelectorAll("#crumbs button[data-go]").forEach(b=>{const k=b.dataset.go;if(!k||/^[ul]\d/.test(k))return;if(b.dataset.was==null)b.dataset.was=b.textContent;const d=sp&&sp.el["s.c-"+k+".0"],t=d&&d.t?norm(d.t):b.dataset.was;if(b.textContent!==t)b.textContent=t})}
+function nameTabs(){const sp=SP();document.querySelectorAll("#crumbs button[data-go]").forEach(b=>{const k=b.dataset.go;if(!k||/^[ul]\d/.test(k))return;if(b.dataset.was==null)b.dataset.was=b.textContent;const d=sp&&sp.el["s.c-"+k+".0"],t=d&&d.t?norm(d.t):b.dataset.was;if(b.textContent!==t)b.textContent=t});orderTabs()}
+/* the order of the buttons in the top bar: drag them while editing. Home stays first. Saved in "_site" as tabs:[...], so it's the same on every page. */
+const tabBtns=()=>[...document.querySelectorAll("#crumbs button[data-go]")].filter(b=>b.dataset.go&&!/^[ul]\d/.test(b.dataset.go));
+function tabLook(L){L.forEach((b,i)=>{b.classList.remove("reqb","reqb2","helpb");b.classList.add(i?"reqb2":"reqb");b.title=ON?"Drag to move this tab, or hold Shift and press an arrow key":""})}
+function orderTabs(){const L=tabBtns();if(!L.length)return;const o=(SP()||{}).tabs;
+ /* a tab added to the site later goes next to the one it came after */
+ if(o){const k=L.map(b=>b.dataset.go),a=o.filter(x=>k.includes(x));k.forEach((x,i)=>{if(!a.includes(x))a.splice(i?a.indexOf(k[i-1])+1:0,0,x)});const par=L[0].parentNode;if(a.some((x,i)=>x!==k[i]))a.forEach(x=>par.appendChild(L.find(b=>b.dataset.go===x)))}
+ tabLook(tabBtns())}
+function saveTabs(before){const L=tabBtns(),k=L.map(b=>b.dataset.go);if(k.join()===before)return;snap();SP(true).tabs=k;save([SITE]);tabLook(L);setTimeout(()=>say("Tab moved on every page"),0)}
+let TD=null,TDX=0;
+document.addEventListener("pointerdown",e=>{const b=ON&&!e.button&&e.target.closest&&e.target.closest("#crumbs button[data-go]");if(!b||!tabBtns().includes(b))return;TD={b,id:e.pointerId,x:e.clientX,y:e.clientY,was:tabBtns().map(x=>x.dataset.go).join()};});
+document.addEventListener("pointermove",e=>{if(!TD||e.pointerId!==TD.id)return;if(!TD.on){if(Math.hypot(e.clientX-TD.x,e.clientY-TD.y)<7)return;TD.on=1;TD.b.classList.add("pe-tabdrag");try{TD.b.setPointerCapture(e.pointerId)}catch(x){}}
+ e.preventDefault();const L=tabBtns(),i=L.indexOf(TD.b),t=L.find(b=>{const r=b.getBoundingClientRect();return b!==TD.b&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top-4&&e.clientY<=r.bottom+4});if(!t)return;
+ const r=t.getBoundingClientRect(),mid=r.left+r.width/2,j=L.indexOf(t);if(j>i&&e.clientX>mid)t.after(TD.b);else if(j<i&&e.clientX<mid)t.before(TD.b)});
+const tabEnd=e=>{if(!TD||e.pointerId!==TD.id)return;const d=TD;TD=null;if(!d.on)return;d.b.classList.remove("pe-tabdrag");TDX=Date.now();saveTabs(d.was)};
+document.addEventListener("pointerup",tabEnd);document.addEventListener("pointercancel",tabEnd);
+document.addEventListener("click",e=>{if(Date.now()-TDX<400&&e.target.closest&&e.target.closest("#crumbs")){e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener("keydown",e=>{const b=ON&&e.shiftKey&&/^Arrow(Left|Right)$/.test(e.key)&&e.target.closest&&e.target.closest("#crumbs button[data-go]");if(!b)return;const L=tabBtns(),i=L.indexOf(b),n=L[i+(e.key==="ArrowLeft"?-1:1)];if(i<0||!n)return;e.preventDefault();e.stopImmediatePropagation();const was=L.map(x=>x.dataset.go).join();e.key==="ArrowLeft"?n.before(b):n.after(b);b.focus();saveTabs(was)},true);
 function applyShared(){const sp=SP();if(sp)for(const path in sp.el)if(!isM(path))view.querySelectorAll(`[data-pe="${CSS.escape(path)}"]`).forEach(n=>{if(!(typing&&typing.node===n))applyEl(n,sp.el[path])});nameTabs()}
 function SP(make){let p=E.pages[SITE];if(!p&&make)p=E.pages[SITE]={el:{},ord:{},items:[]};if(p){p.el=p.el||{};p.ord=p.ord||{};p.items=p.items||[]}return p}
 function PX(make){return sel&&sel.kind==="el"&&isS(sel.path)?SP(make):P(make)}
 const inRoot=t=>!!t&&(view.contains(t)||(!!MAST&&MAST.contains(t)));
-function tidy(){for(const k in E.pages){if(/^vis-/.test(k))continue;const p=E.pages[k];if(!Object.keys(p.el||{}).length&&!Object.keys(p.ord||{}).length&&!(p.items||[]).length&&!p.grid&&!(p.lib||[]).length)delete E.pages[k]}}
+function tidy(){for(const k in E.pages){if(/^vis-/.test(k))continue;const p=E.pages[k];if(!Object.keys(p.el||{}).length&&!Object.keys(p.ord||{}).length&&!(p.items||[]).length&&!p.grid&&!p.tabs&&!(p.lib||[]).length)delete E.pages[k]}}
 let savedT;
 function say(m){const s=document.querySelector(".pe-bar .saved");if(!s)return;s.textContent=m;s.classList.add("show");clearTimeout(savedT);savedT=setTimeout(()=>s.classList.remove("show"),3500)}
 let lastSite=null;
