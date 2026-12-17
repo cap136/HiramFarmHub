@@ -18,7 +18,7 @@ const lines=v=>String(v||"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
 const link=h=>/^https/.test(h)?`href="${h}" target="_blank" rel="noopener"`:`href="#${h.replace(/^#/,"")}" data-go="${h.replace(/^#/,"")}"`;
 
 /* ---------- top bar, home ---------- */
-const TOP=[["find","Find"],["lanyards","Lanyard cards"],["visuals","Visuals"],["supplies","Supplies"],["day","Daily schedule"],["req","Requirements"],["train","Training"],["ref","Reference"]];
+const TOP=[["find","Find"],["ta","Task analysis"],["lanyards","Lanyard cards"],["visuals","Visuals"],["supplies","Supplies"],["day","Daily schedule"],["req","Requirements"],["train","Training"],["ref","Reference"]];
 function crumbs(l,g){
  const u=l&&(l.u||l),h=(location.hash||"").slice(1);
  $("#crumbs").innerHTML=(!h?"":`<button data-go="" class="homeb" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>`)+(l&&l.u?`<button data-go="u${u.n}-plans">${esc(themeName(u))}</button>`:"")+TOP.map(([k,t],i)=>`<button class="${i?"reqb2":"reqb"}" data-go="${k}"${h===k||h.startsWith(k+"-")||(k==="visuals"&&h.startsWith("vis-"))?' aria-current="page"':""}>${t}</button>`).join("")+`<button class="helpb" data-go="help">Help</button>`}
@@ -57,7 +57,7 @@ const SK=()=>REF.groups.flatMap(g=>g.s.map(x=>x.n)),skId=n=>"sk-"+n.toLowerCase(
 const skLink=n=>SK().some(x=>x.toLowerCase()===n.toLowerCase())?`<a class="chip" href="#ref-${skId(n)}" data-go="ref-${skId(n)}">${esc(n)}</a>`:`<span class="chip">${esc(n)}</span>`;
 function selPicker(l){return `<div class="selpick pe-free"><label><b>Add a skill</b><select data-selpick="${l.n}"><option value="">Pick a skill...</option>${REF.groups.map(g=>`<optgroup label="${esc(g.t)}">${g.s.map(x=>`<option>${esc(x.n)}</option>`).join("")}</optgroup>`).join("")}</select></label></div>`}
 function planBox(l){const P0=PLN(l);
- if(EDITING())return `<section class="pbox pe-free" id="ls-plan"><h3 class="lsec">Activity plan</h3><div class="pgrid">${PF.map(([k,lab,ph])=>pfield("plans",l.n,k,lab,ph,P0[k])).join("")}</div>${matPicker(l)}${selPicker(l)}<p class="note">Tap a box to type. It saves when you tap off. Keep farmers' names and private details out.</p></section>`;
+ if(EDITING())return `<section class="pbox" id="ls-plan"><h3 class="lsec">Activity plan</h3><div class="pgrid">${PF.map(([k,lab,ph])=>pfield("plans",l.n,k,lab,ph,P0[k])).join("")}</div>${matPicker(l)}${selPicker(l)}<p class="note pe-free">Tap a box to type. It saves when you tap off. Keep farmers' names and private details out.</p></section>`;
  const has=PF.filter(([k])=>P0[k]);if(!has.length)return "";
  const ul=v=>`<ul>${lines(v).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
  return `<section class="pbox" id="ls-plan"><h3 class="lsec">Activity plan</h3><div class="pgrid">${has.filter(([k])=>k!=="goal").map(([k,lab])=>`<div class="pf pf-${k}${k==="steps"?" pfw":""}"><b>${lab}</b>${k==="steps"?`<ol>${lines(P0[k]).map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:k==="std"?`<p class="stdchips">${skillsOf(l).map(skLink).join(" ")}</p>`:k==="time"?`<p>${esc(P0[k])}</p>`:ul(P0[k])}</div>`).join("")}</div></section>`}
@@ -67,12 +67,12 @@ const tagsOf=(l,k)=>lines(PLN(l)[k]);
 const tagSlug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 /* every tag there is: the starter list plus any added on the site */
 const tagOpts=k=>{const K=TK.find(x=>x.k===k),o=K.opts.slice();L.forEach(l=>tagsOf(l,k).forEach(t=>{if(!o.some(x=>x.toLowerCase()===t.toLowerCase()))o.push(t)}));return o};
-const tagShort=t=>t.replace(/^Basic Living: /,"");
+const tagShort=t=>t.replace(/^(Basic Living|Community): /,"");
 const tagSpans=l=>TK.map(K=>tagsOf(l,K.k).map(t=>`<span class="hft tg-${K.k}" title="${esc(K.t+": "+t)}">${esc(tagShort(t))}</span>`).join("")).join("");
 const tagLinks=(l,K)=>tagsOf(l,K.k).map(t=>`<a class="hft tg-${K.k}" href="#find-${K.k}-${tagSlug(t)}" data-go="find-${K.k}-${tagSlug(t)}">${esc(t)}</a>`).join("");
 const itemTags=l=>String(PLN(l).items||"").split(/[,;\n]+/).map(x=>x.trim().toUpperCase()).filter(Boolean).map(c=>`<span class="hft tg-it">${esc(c)}${TI[c]?" "+esc(TI[c]):""}</span>`).join("");
 function tagBox(l){
- if(EDITING())return `<section class="pbox pe-free" id="ls-tags"><h3 class="lsec">Tags</h3><div class="tgedit">${TK.map(K=>tagPick(l,K)).join("")}</div><div class="pgrid" style="margin-top:14px">${pfield("plans",l.n,"items","AFLS item codes (Basic Living)","Like BC2, GR2",PLN(l).items)}</div></section>`;
+ if(EDITING())return `<section class="pbox" id="ls-tags"><h3 class="lsec">Tags</h3><div class="tgedit pe-free">${TK.map(K=>tagPick(l,K)).join("")}</div><div class="pgrid pe-free" style="margin-top:14px">${pfield("plans",l.n,"items","AFLS item codes","Like BC2, SH8",PLN(l).items)}</div></section>`;
  if(!TK.some(K=>tagsOf(l,K.k).length))return PH("section");
  return `<section class="pbox" id="ls-tags"><h3 class="lsec">Tags</h3>${TK.map(K=>{const t=tagLinks(l,K);return t?`<div class="tgrow"><b>${K.t}</b><span class="tgs">${t}</span></div>`:""}).join("")}${itemTags(l)?`<div class="tgrow"><b>AFLS items</b><span class="tgs">${itemTags(l)}</span></div>`:""}<p class="note noprint">Tap a tag to see every activity that has it.</p></section>`}
 function tagPick(l,K){const on=tagsOf(l,K.k);
@@ -233,7 +233,7 @@ function planPage(l){
  const steps=`<div class="row noprint" style="margin:18px 0 6px;justify-content:space-between">${prev?`<button class="btn ghost" data-go="l${prev.n}">Back: ${esc(planTitle(prev))}</button>`:`<span></span>`}${next?`<button class="btn" data-go="l${next.n}">Next: ${esc(planTitle(next))}</button>`:`<button class="btn ghost" data-go="u${u.n}-plans">All ${esc(themeName(u))} activities</button>`}</div>`;
  const ks=Object.keys(YCH_DAY.blocks).filter(k=>dayFits(YCH_DAY.blocks[k],l)),vs=(VISFOR[l.n]||[]).map(i=>(window.YCH_VIS_DATA.list.find(x=>x.id===i))).filter(Boolean);
  const con=`<section class="pbox noprint"><h3 class="lsec">Goes with</h3><div class="rqbody">${vs.length?`<p><b>Print for this:</b> ${vs.map(x=>`<a href="#${x.id}" data-go="${x.id}">${esc(x.t)}</a>`).join(", ")}</p>`:""}${ks.length?`<p><b>Where it fits in the day:</b> ${dayLinks(ks)}</p>`:""}<p><b>Write it down with:</b> <a href="#vis-track" data-go="vis-track">Skill Tracking Sheet</a>, <a href="#ref-rf-pr" data-go="ref-rf-pr">prompt levels</a></p></div></section>`;
- V().innerHTML=cover+box+tagBox(l)+(ed?PH():`<p class="noprint"><button class="btn ghost" data-act="planprint">Print this activity</button></p>`)+con+del+steps}
+ V().innerHTML=cover+box+tagBox(l)+(ed?PH():`<p class="noprint"><button class="btn ghost" data-act="planprint">Print this activity</button></p>`)+con+del+steps+((P=>P.steps?`<p class="noprint pe-free"><button type="button" class="btn ghost" data-t="fromact" data-n="${l.n}">Make a task analysis from this</button></p>`:"")(PLN(l)))}
 /* ---------- which page ---------- */
 function route(){
  try{setCat(null)}catch(e){}
@@ -247,6 +247,7 @@ function route(){
  if(/^ref(-[\w-]+)?$/.test(h)){refPage(h.slice(4));return}
  if(/^day(-\w+)?$/.test(h)){dayPage(h.slice(4));return}
  if(/^supplies(-\w+)?$/.test(h)&&window.YCH_SUP){crumbs();redraw=()=>window.YCH_SUP.page(V(),(location.hash||"").slice(1));redraw();scrollTo(0,0);return}
+ if(/^ta(-\w+)?$/.test(h)&&window.YCH_TA){crumbs();redraw=()=>window.YCH_TA.page(V(),(location.hash||"").slice(1));redraw();scrollTo(0,0);return}
  if(h==="lanyards"){crumbs();if(window.YCH_LAN)window.YCH_LAN.page(V());else V().innerHTML=`<p class="lede">Loading the lanyard cards...</p>`;scrollTo(0,0);return}
  if(mu){const u=PE.find(x=>x.n===+mu[1]);if(u){unit(u,mu[2]);scrollTo(0,0);return}}
  const l=ml&&LN(+ml[1]);if(l){planPage(l);scrollTo(0,0);return}
@@ -318,13 +319,13 @@ function helpPage(){crumbs();setCat(null);
  V().innerHTML=`<section class="card hpage"><h2>Help</h2><p class="lede">How to use the hub, in plain words.</p>
  <div class="hnav noprint"><button class="btn" data-act="tour">Take the 1-minute tour</button></div>
  <h3>Run an activity</h3><ol><li>Pick an <b>area</b> on the home page, then an <b>activity</b>.</li><li>Read <b>Safety</b> first and get the supplies.</li><li>Offer the <b>choices</b>.</li><li>Put the picture steps where the job happens.</li><li>Wait, then help only as much as needed.</li><li>Write down what the plan says to track.</li></ol>
- <h3>What each tab is for</h3><ul><li><b>Find:</b> search, or narrow the list by AFLS, EF or SEL tag.</li><li><b>Lanyard cards:</b> small cards for staff to carry.</li><li><b>Visuals:</b> signs, steps, choice boards and staff sheets to print.</li><li><b>Supplies:</b> what each area has and needs.</li><li><b>Daily schedule:</b> sample days, and how to support each part.</li><li><b>Requirements:</b> Ohio rules in plain words, with links.</li><li><b>Training:</b> 10 topics for staff.</li><li><b>Reference:</b> the 12 skills and prompting.</li></ul>
+ <h3>What each tab is for</h3><ul><li><b>Find:</b> search, or narrow the list by AFLS, EF or SEL tag.</li><li><b>Task analysis:</b> break a job into steps, build routines, then show or print them. Pictures come from Visuals Studio.</li><li><b>Lanyard cards:</b> small cards for staff to carry.</li><li><b>Visuals:</b> signs, steps, choice boards and staff sheets to print.</li><li><b>Supplies:</b> what each area has and needs.</li><li><b>Daily schedule:</b> sample days, and how to support each part.</li><li><b>Requirements:</b> Ohio rules in plain words, with links.</li><li><b>Training:</b> 10 topics for staff.</li><li><b>Reference:</b> the 12 skills and prompting.</li></ul>
  <h3>Questions</h3><div class="faq">${faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
  <p class="note">Pictures are from Microsoft's Fluent set (MIT license). Drafted by Caitlin Phillips, M.Ed., BCBA.</p></section>`}
 if(!store.get("seen",false)&&!location.hash)setTimeout(()=>$("#wel").classList.add("on"),300);
-route();
 /* lets edit.js (admin edit mode) reach the area looks and the current screen */
-window.YCH_APP={UT,EXTRA,get redraw(){return redraw}};
+window.YCH_APP={UT,EXTRA,PE,LN,PLN,TK,tagOpts,lines,get redraw(){return redraw}};
+route();
 setTimeout(invLive,400);
 (function(){let was=EDITING();new MutationObserver(()=>{const now=EDITING();if(now!==was){was=now;if(/^#(u\d+(-\w+)?|l\d+)$/.test(location.hash))route()}}).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
  new MutationObserver(()=>{if(V().querySelector("[data-pf]:not([data-w]),[data-tag]:not([data-w]),[data-selpick]:not([data-w]),[data-matpick]:not([data-w])")){wireThemeEdits();V().querySelectorAll("[data-pf],[data-tag],[data-selpick],[data-matpick]").forEach(x=>x.dataset.w=1)}}).observe(V(),{childList:true});

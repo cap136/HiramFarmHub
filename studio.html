@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="robots" content="noindex"><title>Visuals Studio pictures</title>
+<!-- A hidden helper for the Task analysis tab. It loads the assigned Visuals Studio's own routine list and picture picker,
+     so whatever is in that studio (and in this device's album) shows up in the hub. Nothing here writes to the studio's timers. -->
+<style>html,body{background:transparent;margin:0}
+.tdpk [data-tab=drive]{display:none}body.drv .tdpk [data-tab=drive]{display:inline-block}
+.tdpk .body>p:has(+label){font-size:0}.tdpk .body>p:has(+label)::after{content:"Use a photo of the real thing: the tool, the place, the feed bucket. No photos of farmers.";font-size:15px}
+.tdpk .body>label+p.note{font-size:0}.tdpk .body>label+p.note::after{content:"The photo is made small and saved with this task analysis.";font-size:13px}</style>
+<script src="data/studio.js"></script>
+<script>
+/* read the studio's saved things under its own name, the same way its scope.js does, so nothing mixes with other sites */
+(function(){var P=(HF_STUDIO.path.split("/")[1]||"").toLowerCase()+"::",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;
+ S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};
+ if(window.indexedDB){var F=Object.getPrototypeOf(indexedDB),o=F.open;F.open=function(n,v){return v===undefined?o.call(this,P+n):o.call(this,P+n,v)}}})();
+["config.js","hubs/shared/vsset.js","hubs/shared/timers.js","pics.js"].forEach(function(f){document.write('<script src="'+HF_STUDIO.path+f+'"><\/script>')});
+</script></head><body><script>
+window.STUDIO={ok:!!(window.TDTimer&&window.TDPics),
+ bank:function(){return TDTimer.BANK.filter(function(b){return b.source==="routine"&&(b.steps||[]).length})},
+ mine:function(){try{var st=TDTimer.STARTERS.map(function(x){return x.id});return TDTimer.presets().filter(function(p){return p.source==="routine"&&(p.steps||[]).length&&st.indexOf(p.id)<0})}catch(e){return []}},
+ find:function(w){return TDPics.autoFind(w)},
+ /* opens the studio's picker over the hub; done(picture) or done() if it was closed */
+ pick:function(q,done){try{var c=JSON.parse(localStorage.getItem("td:cfg")||"{}");document.body.classList.toggle("drv",!!(c.drivePics&&c.drivePics.reader))}catch(e){}
+  var got;TDPics.open({query:q,onPick:function(p){got=p}});var b=document.querySelector(".tdpk-back");
+  new MutationObserver(function(m,o){if(!b.isConnected){o.disconnect();done(got)}}).observe(document.body,{childList:true})}};
+try{parent.postMessage({hfStudio:STUDIO.ok},location.origin)}catch(e){}
+</script></body></html>

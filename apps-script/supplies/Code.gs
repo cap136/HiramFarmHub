@@ -1,7 +1,7 @@
 /**
- * Hiram Farm Supplies: Apps Script backend (v1.0, 2026-12-16)
+ * Hiram Farm Supplies: Apps Script backend (v1.1, 2026-12-16)
  * One Google Sheet for the farm: what each area has, requests for new items, and trades between areas.
- * The Supplies tab on the Hiram Farm Hub talks to this one script.
+ * The Supplies and Task analysis tabs on the Hiram Farm Hub talk to this one script (saved task analyses are on the Routines tab).
  *
  * SETUP
  * 1. SHEET_ID below is the "Hiram Farm Supplies" sheet. Run setup() once and approve the permissions.
@@ -22,7 +22,8 @@ const TABS = {
   Requests: ['Id', 'Item', 'Qty', 'Site', 'Kind', 'Need', 'Urgent', 'Why', 'FromItem', 'FromSite', 'Status', 'Note', 'By', 'Ts', 'Updated'],
   Trades: ['Id', 'Kind', 'Item', 'Qty', 'Site', 'Want', 'Notes', 'ItemId', 'Status', 'ToSite', 'By', 'Ts', 'Updated'],
   Replies: ['Id', 'Ref', 'Text', 'Site', 'By', 'Ts'],
-  Log: ['When', 'Site', 'By', 'What']
+  Log: ['When', 'Site', 'By', 'What'],
+  Routines: ['Id', 'Kind', 'Title', 'Area', 'By', 'Updated', 'Removed', 'Data', 'Data2', 'Data3', 'Data4', 'Data5']
 };
 const COND = ['New', 'Good', 'Worn', 'Needs repair'];
 const SHARE = ['Keep', 'Can lend', 'Up for trade', 'Free to another area'];
@@ -61,6 +62,8 @@ function doPost(e) {
     /* the sign-in page needs the location names before anyone has typed a code */
     if (b.action === 'hello') return json_({ ok: true, sites: table_('Sites').filter(function (x) { return x.Active === '' || isTrue_(x.Active); }).map(function (x) { return [String(x.Name), String(x.District || 'Other')]; }) });
     const me = who_(b);
+    /* the Task analysis tab only needs its own list, not the supplies */
+    if (TASKS[b.action]) return json_(Object.assign({ ok: true, me: me }, TASKS[b.action](me, b)));
     const fn = ACT[b.action];
     if (!fn) throw new Error('Unknown action');
     const extra = fn(me, b) || {};
@@ -261,3 +264,34 @@ function day_(v) { return v instanceof Date ? Utilities.formatDate(v, Session.ge
 function id_() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function code_(n) { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; const u = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''); for (let i = 0; i < n; i++) s += a[parseInt(u.substr(i * 3, 3), 16) % a.length]; return s; }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* ---------- Task analysis tab: saved task analyses and routines ---------- */
+/* One row each on the Routines tab. A long one (photos) is split over Data to Data5. Removing one only marks it, so it can be brought back by clearing Removed. */
+const PART = 45000, PARTS = ['Data', 'Data2', 'Data3', 'Data4', 'Data5'];
+function taskTab_() {
+  let sh = sheet_('Routines');
+  if (!sh) { sh = book_().insertSheet('Routines'); sh.getRange(1, 1, 1, TABS.Routines.length).setValues([TABS.Routines]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function taskOut_(x) { let d = {}; try { d = JSON.parse(PARTS.map(function (k) { return String(x[k] || ''); }).join('')); } catch (e) { return null; } return { id: String(x.Id), by: String(x.By), ts: time_(x.Updated), data: d }; }
+const TASKS = {
+  taskLoad: function () { taskTab_(); return { tasks: table_('Routines').filter(function (x) { return !isTrue_(x.Removed); }).map(taskOut_).filter(Boolean) }; },
+  taskSave: function (me, b) {
+    taskTab_();
+    const t = b.task || {}, id = clip_(t.id, 40), txt = JSON.stringify(t.data || {});
+    need_(/^x[a-z0-9]{6,30}$/.test(id), 'That did not save. Refresh the page and try again.');
+    need_(txt.length <= PART * PARTS.length, 'This one has too many photos to save. Take a few out.');
+    const old = table_('Routines').find(function (x) { return String(x.Id) === id; });
+    /* someone else saved it after this person opened it: send theirs back, keep both */
+    if (old && !isTrue_(old.Removed) && time_(old.Updated) !== num_(t.base)) return { conflict: taskOut_(old) };
+    const ts = Date.now(), row = { Id: id, Kind: t.data.kind === 'ro' ? 'Routine' : 'Task analysis', Title: clip_(t.data.t, 120), Area: clip_(t.data.area, 60), By: me.name, Updated: ts, Removed: false };
+    PARTS.forEach(function (k, i) { row[k] = txt.slice(i * PART, (i + 1) * PART); });
+    if (old) update_('Routines', id, row); else { append_('Routines', row); log_(me, 'Made the ' + row.Kind.toLowerCase() + ' ' + row.Title); }
+    return { saved: { id: id, ts: ts, by: me.name } };
+  },
+  taskRemove: function (me, b) {
+    taskTab_(); const old = row_('Routines', clip_(b.id, 40), 'That one is already gone.');
+    update_('Routines', old.Id, { Removed: b.back !== true, Updated: Date.now() }); log_(me, (b.back === true ? 'Brought back ' : 'Removed ') + old.Title);
+    return { removed: String(old.Id) };
+  }
+};

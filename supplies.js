@@ -39,6 +39,7 @@ document.addEventListener("focusout",()=>setTimeout(()=>{if(PEND&&!typing())draw
 
 /* ---------- frame ---------- */
 function page(V,h){
+ if(!ID)ID=lget("id",null);/* signed in on the Task analysis tab */
  TAB=(h.split("-")[1]||"");
  const head=`<section class="ucover noprint" style="background:var(--soft,#e6f3fb)"><div class="unum long">Supplies</div><h2>What each area has and needs</h2><p>Log what you have, ask for what you need, and share between areas.</p></section>`;
  if(!API()){V.innerHTML=head+`<section class="card pe-free"><h3 class="lsec">Not connected yet</h3><p>This tab will use its own private Google Sheet, with its own codes, separate from every other site. Once it's connected, staff type a code to:</p><ul style="font-weight:700"><li>see and count what each area has</li><li>ask for something, with a date and a reason</li><li>share or swap between areas</li><li>get a warning when something runs low</li></ul><p>Until then, each area has a <b>Supplies list</b> with what its activities use.</p><div class="row"><button type="button" class="btn" data-go="u1">See the Animal Care list</button></div></section>`;return}
