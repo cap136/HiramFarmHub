@@ -273,7 +273,7 @@ document.addEventListener("keydown",e=>{if(!TOUR.on)return;if(e.key==="Escape")t
 /* ---------- Help (#help) ---------- */
 function helpPage(){crumbs();setCat(null);
  const faq=[
-  ["Do staff or farmers need accounts?","No. Nobody signs in to use the site. The Supplies tab will ask for a staff code once it's connected to its own Google Sheet."],
+  ["Do staff or farmers need accounts?","No. Nobody signs in to use the site. Only the Supplies tab asks for a staff code. Get it from your supply coordinator."],
   ["Is any information about farmers on this site?","No, and please keep it that way. Don't type names, birthdays, health details, service plans or Medicaid numbers anywhere on it. Use Hiram Farm's own record system for those."],
   ["Where do my check marks go?","They stay in this browser on this device. Another phone or computer starts fresh, and clearing your browser history erases them."],
   ["Can farmers use the site themselves?","Yes. The step strips, choice boards and activity pages are written in plain words. Open one on a tablet or print it."],
