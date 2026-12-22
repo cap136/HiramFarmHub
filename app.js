@@ -18,7 +18,7 @@ const lines=v=>String(v||"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
 const link=h=>/^https/.test(h)?`href="${h}" target="_blank" rel="noopener"`:`href="#${h.replace(/^#/,"")}" data-go="${h.replace(/^#/,"")}"`;
 
 /* ---------- top bar, home ---------- */
-const TOP=[["find","Find"],["ta","Task analysis"],["lanyards","Lanyard cards"],["visuals","Visuals"],["supplies","Supplies"],["day","Daily schedule"],["req","Requirements"],["train","Training"],["ref","Reference"]];
+const TOP=[["find","Find"],["ta","Task analysis"],["lanyards","Lanyard cards"],["visuals","Visuals"],["supplies","Supplies"],["land","Land planning"],["day","Daily schedule"],["req","Requirements"],["train","Training"],["ref","Reference"]];
 function crumbs(l,g){
  const u=l&&(l.u||l),h=(location.hash||"").slice(1);
  $("#crumbs").innerHTML=(!h&&!EDITING()?"":`<button data-go="" class="homeb"${h?"":' aria-current="page"'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>`)+(l&&l.u?`<button data-go="u${u.n}-plans">${esc(themeName(u))}</button>`:"")+TOP.map(([k,t],i)=>`<button class="${i?"reqb2":"reqb"}" data-go="${k}"${h===k||h.startsWith(k+"-")||(k==="visuals"&&h.startsWith("vis-"))?' aria-current="page"':""}>${t}</button>`).join("")+`<button class="helpb" data-go="help">Help</button>`}
@@ -248,6 +248,7 @@ function route(){
  if(/^day(-\w+)?$/.test(h)){dayPage(h.slice(4));return}
  if(/^supplies(-\w+)?$/.test(h)&&window.YCH_SUP){crumbs();redraw=()=>window.YCH_SUP.page(V(),(location.hash||"").slice(1));redraw();scrollTo(0,0);return}
  if(/^ta(-\w+)?$/.test(h)&&window.YCH_TA){crumbs();redraw=()=>window.YCH_TA.page(V(),(location.hash||"").slice(1));redraw();scrollTo(0,0);return}
+ if(/^land(-\w+)*$/.test(h)&&window.YCH_LAND){crumbs();redraw=()=>window.YCH_LAND.page(V(),(location.hash||"").slice(1));redraw();scrollTo(0,0);return}
  if(h==="lanyards"){crumbs();if(window.YCH_LAN)window.YCH_LAN.page(V());else V().innerHTML=`<p class="lede">Loading the lanyard cards...</p>`;scrollTo(0,0);return}
  if(mu){const u=PE.find(x=>x.n===+mu[1]);if(u){unit(u,mu[2]);scrollTo(0,0);return}}
  const l=ml&&LN(+ml[1]);if(l){planPage(l);scrollTo(0,0);return}
@@ -307,7 +308,7 @@ document.addEventListener("keydown",e=>{if(!TOUR.on)return;if(e.key==="Escape")t
 /* ---------- Help (#help) ---------- */
 function helpPage(){crumbs();setCat(null);
  const faq=[
-  ["Do staff or farmers need accounts?","No. Nobody signs in to use the site. Only the {supplies|Supplies} tab asks for a staff code. Get it from your supply coordinator."],
+  ["Do staff or farmers need accounts?","No. Nobody signs in to use the site. Only the {supplies|Supplies} tab needs a staff code. {ta|Task analysis} and {land|Land planning} use the same code to save for everyone. Get it from your supply coordinator."],
   ["Is any information about farmers on this site?","No, and please keep it that way. Don't type names, birthdays, health details, service plans or Medicaid numbers anywhere on it. Use Hiram Farm's own record system for those."],
   ["Where do my check marks go?","They stay in this browser on this device. Another phone or computer starts fresh, and clearing your browser history erases them."],
   ["Can farmers use the site themselves?","Yes. The step strips, choice boards and activity pages are written in plain words. Open one on a tablet or print it."],
@@ -319,7 +320,7 @@ function helpPage(){crumbs();setCat(null);
  V().innerHTML=`<section class="card hpage"><h2>Help</h2><p class="lede">How to use the hub, in plain words.</p>
  <div class="hnav noprint"><button class="btn" data-act="tour">Take the 1-minute tour</button></div>
  <h3>Run an activity</h3><ol><li>Pick an <b>area</b> on the home page, then an <b>activity</b>.</li><li>Read <b>Safety</b> first and get the supplies.</li><li>Offer the <b>choices</b>.</li><li>Put the picture steps where the job happens.</li><li>Wait, then help only as much as needed.</li><li>Write down what the plan says to track.</li></ol>
- <h3>What each tab is for</h3><ul><li><b><span data-tn="find">Find</span>:</b> search, or narrow the list by AFLS, EF or SEL tag.</li><li><b><span data-tn="ta">Task analysis</span>:</b> break a job into steps, build routines, then show or print them. Pictures come from Visuals Studio.</li><li><b><span data-tn="lanyards">Lanyard cards</span>:</b> small cards for staff to carry.</li><li><b><span data-tn="visuals">Visuals</span>:</b> signs, steps, choice boards and staff sheets to print.</li><li><b><span data-tn="supplies">Supplies</span>:</b> what each area has and needs.</li><li><b><span data-tn="day">Daily schedule</span>:</b> sample days, and how to support each part.</li><li><b><span data-tn="req">Requirements</span>:</b> Ohio rules in plain words, with links.</li><li><b><span data-tn="train">Training</span>:</b> 10 topics for staff.</li><li><b><span data-tn="ref">Reference</span>:</b> the 12 skills and prompting.</li></ul>
+ <h3>What each tab is for</h3><ul><li><b><span data-tn="find">Find</span>:</b> search, or narrow the list by AFLS, EF or SEL tag.</li><li><b><span data-tn="ta">Task analysis</span>:</b> break a job into steps, build routines, then show or print them. Pictures come from Visuals Studio.</li><li><b><span data-tn="lanyards">Lanyard cards</span>:</b> small cards for staff to carry.</li><li><b><span data-tn="visuals">Visuals</span>:</b> signs, steps, choice boards and staff sheets to print.</li><li><b><span data-tn="supplies">Supplies</span>:</b> what each area has and needs.</li><li><b><span data-tn="land">Land planning</span>:</b> map the land to scale, then plan crops, builds and dates.</li><li><b><span data-tn="day">Daily schedule</span>:</b> sample days, and how to support each part.</li><li><b><span data-tn="req">Requirements</span>:</b> Ohio rules in plain words, with links.</li><li><b><span data-tn="train">Training</span>:</b> 10 topics for staff.</li><li><b><span data-tn="ref">Reference</span>:</b> the 12 skills and prompting.</li></ul>
  <h3>Questions</h3><div class="faq">${faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a).replace(/\{(\w+)\|([^}]+)\}/g,'<span data-tn="$1">$2</span>')}</p></details>`).join("")}</div>
  <p class="note">Pictures are from Microsoft's Fluent set (MIT license). Drafted by Caitlin Phillips, M.Ed., BCBA.</p></section>`}
 if(!store.get("seen",false)&&!location.hash)setTimeout(()=>$("#wel").classList.add("on"),300);

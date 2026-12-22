@@ -43,7 +43,8 @@ async function run(){
    if(j.conflict){const c=Object.assign({},o,{id:uid(),t:(o.t||"Untitled")+" (my copy)",d:1});delete c.base;M[c.id]=c;M[o.id]=take(j.conflict);keep();changed=true;
     if(CUR()===o.id)location.hash="ta-"+c.id;toast("Someone else changed this one too. Your version is saved as a copy.");clearTimeout(touch.t);touch.t=setTimeout(sync,300);continue}
    o.base=j.saved.ts;if(o.v===v)o.d=0;keep()}
-  const L=(await post("taskLoad",{})).tasks,got={};
+  /* land plans share this tab of the sheet: land.js shows those */
+  const L=(await post("taskLoad",{})).tasks.filter(x=>!x.data||x.data.kind!=="land"),got={};
   L.forEach(x=>{got[x.id]=1;const o=M[x.id];if(o&&(o.d||o.off))return;if(!o||o.base!==x.ts){M[x.id]=take(x);changed=true}});
   Object.values(M).forEach(o=>{if(!o.d&&o.base&&!got[o.id]){delete M[o.id];changed=true}});
   keep();loaded=true;err="";signin=false;
