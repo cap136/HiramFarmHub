@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Support checklist demo</title>
+<style>
+  :root { --green:#33664b; --deep:#234a36; --ink:#22302a; --soft:#5a6a62; --line:#d5dfd8; --bg:#f3f7f4;
+          --ok:#1f6b3f; --okbg:#dcefe1; --bad:#9b2c22; --badbg:#f9e0dc; --due:#6f5200; --duebg:#fff1c4; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 Arial, Helvetica, sans-serif; }
+  button, select, input, textarea { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  :focus-visible { outline:3px solid #d8a521; outline-offset:2px; }
+  .wrap { max-width:760px; margin:0 auto; padding:16px; }
+  header { background:var(--green); color:#fff; }
+  header .wrap { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-block:12px; }
+  h1 { font-size:20px; margin:0; } header small { display:block; opacity:.9; }
+  header button { background:transparent; border:1px solid #ffffff99; color:#fff; border-radius:8px; padding:8px 12px; white-space:nowrap; }
+  #login { max-width:340px; margin:12vh auto 0; background:#fff; border:1px solid var(--line); border-radius:14px; padding:24px; }
+  #login h1 { color:var(--green); margin-bottom:12px; }
+  #login input { width:100%; font-size:26px; letter-spacing:8px; text-align:center; padding:10px; border:1px solid #9aa9a0; border-radius:10px; margin:6px 0 12px; }
+  .main { width:100%; background:var(--green); color:#fff; border:0; border-radius:10px; padding:13px; font-weight:bold; }
+  .main:disabled { opacity:.6; }
+  .err { color:var(--bad); min-height:1.4em; margin:10px 0 0; }
+  .tabs, .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .tabs button, .chips button { border:1px solid #9fb3a7; background:#fff; border-radius:999px; padding:9px 15px; }
+  .tabs button[aria-pressed=true], .chips button[aria-pressed=true] { background:var(--green); border-color:var(--green); color:#fff; font-weight:bold; }
+  .prog { margin:0 0 16px; } .prog div { height:12px; background:#dde7e0; border-radius:9px; overflow:hidden; margin-top:6px; }
+  .prog i { display:block; height:100%; background:var(--green); transition:width .3s; }
+  h2 { font-size:18px; margin:22px 0 8px; color:var(--deep); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:10px; }
+  .card.off { opacity:.65; }
+  .top { display:flex; gap:12px; align-items:flex-start; }
+  .top > div { flex:1; min-width:0; }
+  .tick { flex:none; width:32px; height:32px; border-radius:8px; border:2px solid #90a398; background:#fff; padding:0; display:grid; place-items:center; }
+  .tick svg { display:none; } .tick.on { background:var(--green); border-color:var(--green); } .tick.on svg { display:block; }
+  .name { font-weight:bold; } .det { white-space:pre-wrap; overflow-wrap:anywhere; }
+  .det[contenteditable] { border-bottom:1px dashed #9fb3a7; min-height:1.45em; } .det[contenteditable]:empty::before { content:attr(data-ph); color:var(--soft); }
+  .meta { color:var(--soft); font-size:14px; margin-top:4px; }
+  .st { flex:none; font-size:13px; font-weight:bold; border-radius:999px; padding:4px 10px; background:#e8edea; }
+  .st.ready { background:var(--okbg); color:var(--ok); } .st.work { background:var(--badbg); color:var(--bad); } .st.due { background:var(--duebg); color:var(--due); }
+  .qs { margin-top:12px; border-top:1px solid var(--line); padding-top:8px; }
+  .q { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:5px 0; }
+  .yn { display:flex; gap:6px; } .yn button { min-width:58px; padding:9px 10px; border:1px solid #9fb3a7; border-radius:8px; background:#fff; }
+  .yn .y[aria-pressed=true] { background:var(--okbg); border-color:var(--ok); color:var(--ok); font-weight:bold; }
+  .yn .n[aria-pressed=true] { background:var(--badbg); border-color:var(--bad); color:var(--bad); font-weight:bold; }
+  textarea { width:100%; border:1px solid #9aa9a0; border-radius:8px; padding:9px; margin-top:4px; min-height:62px; resize:vertical; }
+  label { font-size:14px; color:var(--soft); display:block; }
+  select { width:100%; padding:9px; border:1px solid #9aa9a0; border-radius:8px; background:#fff; margin-top:3px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+  .link { background:none; border:0; color:var(--green); text-decoration:underline; padding:8px 0; }
+  .empty { background:#fff; border:1px dashed #9fb3a7; border-radius:12px; padding:22px; text-align:center; }
+  #msg { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:11px 18px; border-radius:10px; max-width:90vw; }
+  [hidden] { display:none !important; }
+  @media (max-width:460px) { .top { flex-wrap:wrap; row-gap:8px; } .top > .tick + div { flex:1 1 calc(100% - 44px); } .top > .tick ~ .st { margin-left:44px; } }
+  @media (prefers-reduced-motion:reduce) { .prog i { transition:none; } }
+  #dBar { background:#fff1c4; border-bottom:1px solid #d9c27a; color:#3d2f00; }
+  #dBar .wrap { padding-block:10px; } #dBar p { margin:0 0 8px; font-size:14px; }
+  #dBar .btns { display:flex; flex-wrap:wrap; gap:6px; }
+  #dBar button { border:1px solid #8a6d14; background:#fff; border-radius:8px; padding:8px 11px; font-size:14px; }
+  #dBar button[aria-pressed=true] { background:#3d2f00; color:#fff; }
+  #login { margin-top:6vh; } .pins { font-size:14px; color:var(--soft); margin:12px 0 0; }
+  #dSheet { max-width:1240px; margin:0 auto; padding:16px; } #dSheet h1 { color:var(--green); margin-bottom:4px; }
+  .scroll { overflow-x:auto; background:#fff; border:1px solid var(--line); margin-top:12px; }
+  table { border-collapse:collapse; width:100%; min-width:1050px; font-size:14px; }
+  th { background:var(--green); color:#fff; text-align:left; } th, td { padding:8px; border:1px solid var(--line); vertical-align:top; } td.c { text-align:center; }
+  td .st { display:inline-block; white-space:nowrap; }
+</style>
+</head>
+<body>
+<div id="dBar"><div class="wrap">
+  <p><b>Demo.</b> Every farmer, staff name and support is made up. Changes stay in this browser and go nowhere else. Please don't type real client information.</p>
+  <div class="btns"><button data-k="pin" aria-pressed="true">PIN screen</button><button data-k="2222" aria-pressed="false">See it as staff</button><button data-k="1111" aria-pressed="false">See it as a lead</button><button data-k="sheet" aria-pressed="false">See the admin list</button><button id="dReset">Start over</button></div>
+</div></div>
+<form id="login">
+  <h1>Support checklist</h1>
+  <label for="pin">Your staff PIN</label>
+  <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" autofocus>
+  <button class="main" id="go">Sign in</button>
+  <p class="err" id="err" role="alert"></p>
+  <p class="pins">Demo PINs: 1111 is a lead, 2222 and 3333 are staff.</p>
+</form>
+<div id="app" hidden>
+  <header><div class="wrap"><div><h1>Support checklist</h1><small id="me"></small></div><button id="out">Sign out</button></div></header>
+  <div class="wrap"><div class="tabs" id="tabs"></div><div id="view"></div></div>
+</div>
+<section id="dSheet" hidden>
+  <h1>Admin list</h1>
+  <p class="meta">A picture of the spreadsheet admin would work in. It updates as staff check things off. In the real one, admin can also edit here.</p>
+  <div class="scroll" tabindex="0" aria-label="Admin list"><table><thead><tr><th>Farmer</th><th>Support</th><th>What to check</th><th>In place</th><th>Up to date</th><th>Usable</th><th>Status</th><th>Assigned to</th><th>Check every</th><th>Last checked</th><th>Checked by</th><th>What it needs</th></tr></thead><tbody id="dRows"></tbody></table></div>
+</section>
+<div id="msg" role="status" hidden></div>
+<script src="demo.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var token = '', S = null, tab = 'mine', filter = 'all', open = {}, drafts = {}, idle, msgT, saving = 0;
+  var QS = [['inPlace', 'Is it in place?'], ['upToDate', 'Is it up to date?'], ['usable', 'Can it be used as it is?']];
+  var CHECK = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function el(tag, props, kids) {
+    var e = document.createElement(tag); props = props || {};
+    Object.keys(props).forEach(function (k) {
+      if (k === 'text') e.textContent = props[k];
+      else if (k === 'html') e.innerHTML = props[k];
+      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), props[k]);
+      else if (props[k] !== null && props[k] !== undefined) e.setAttribute(k, props[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function say(t, ms) { $('msg').textContent = t; $('msg').hidden = !t; clearTimeout(msgT); if (ms) msgT = setTimeout(function () { $('msg').hidden = true; }, ms); }
+
+  function call(fn, args, done, fail) {
+    var r = google.script.run.withSuccessHandler(done).withFailureHandler(function (e) {
+      var m = (e && e.message || '').replace(/^Error: /, '');
+      if (m.indexOf('SIGNED_OUT') >= 0) { leave('You were signed out. Enter your PIN again.'); return; }
+      if (fail) fail(m);
+    });
+    r[fn].apply(r, args);
+  }
+  // Every change saves itself, then the list is redrawn from the sheet.
+  function save(fn, args, after) {
+    saving++; say('Saving');
+    call(fn, [token].concat(args), function (st) {
+      saving--; if (after) after(); S = st; draw(); if (!saving) say('Saved', 1500);
+    }, function (m) {
+      saving--; say('Not saved. ' + (m || 'Check your connection and try again.'), 6000); draw();
+    });
+  }
+  function leave(why) {
+    token = ''; S = null; open = {}; drafts = {}; tab = 'mine'; filter = 'all'; clearTimeout(idle);
+    $('view').textContent = ''; $('app').hidden = true; $('login').hidden = false; $('pin').value = ''; $('err').textContent = why || ''; say(''); $('pin').focus();
+  }
+  function stir() { if (!token) return; clearTimeout(idle); idle = setTimeout(function () { var t = token; call('signOut', [t], function () {}); leave('Signed out after 10 quiet minutes.'); }, 600000); }
+  ['click', 'keydown', 'touchstart'].forEach(function (n) { document.addEventListener(n, stir, { passive: true }); });
+
+  $('login').addEventListener('submit', function (ev) {
+    ev.preventDefault(); $('go').disabled = true; $('go').textContent = 'Checking'; $('err').textContent = '';
+    var back = function () { $('go').disabled = false; $('go').textContent = 'Sign in'; };
+    call('signIn', [$('pin').value], function (r) {
+      back();
+      if (!r.ok) { $('err').textContent = r.why; $('pin').value = ''; $('pin').focus(); return; }
+      token = r.token; S = r.state; $('login').hidden = true; $('app').hidden = false;
+      if (S.me.canAssign && !S.items.some(isMine)) tab = 'team';
+      stir(); draw();
+    }, function (m) { back(); $('err').textContent = m || 'Could not reach the checklist. Try again.'; });
+  });
+  $('out').addEventListener('click', function () { call('signOut', [token], function () {}); leave(''); });
+
+  function isMine(x) { return x.on && (x.assigned === S.me.name || x.backup === S.me.name); }
+  function css(s) { return s === 'Ready' ? 'ready' : s === 'Needs work' ? 'work' : s === 'Due for a check' ? 'due' : ''; }
+
+  // Never redraw under someone who is typing; wait until they tap off.
+  var waiting = false;
+  function typing() { var a = document.activeElement; return a && (a.tagName === 'TEXTAREA' || a.isContentEditable); }
+  document.addEventListener('focusout', function () { setTimeout(function () { if (waiting && !typing()) draw(); }, 150); });
+
+  function draw() {
+    if (!S) return;
+    if (typing()) { waiting = true; return; }
+    waiting = false;
+    $('me').textContent = S.me.name + (S.me.role ? ', ' + S.me.role : '');
+    var t = $('tabs'); t.textContent = ''; t.hidden = !S.me.canAssign;
+    [['mine', 'My checklist'], ['team', 'All farmers and assigning']].forEach(function (p) {
+      t.appendChild(el('button', { text: p[1], 'aria-pressed': String(tab === p[0]), onclick: function () { tab = p[0]; draw(); } }));
+    });
+    var v = $('view'); v.textContent = '';
+    if (tab === 'team') team(v); else mine(v);
+  }
+
+  function progress(list) {
+    var r = list.filter(function (x) { return x.status === 'Ready'; }).length;
+    return el('div', { class: 'prog' }, [el('span', { text: r + ' of ' + list.length + ' ready' }),
+      el('div', {}, [el('i', { style: 'width:' + (list.length ? 100 * r / list.length : 0) + '%' })])]);
+  }
+  function groups(list) { var o = {}; list.forEach(function (x) { (o[x.farmer] = o[x.farmer] || []).push(x); }); return o; }
+
+  function mine(v) {
+    var list = S.items.filter(isMine);
+    if (!list.length) { v.appendChild(el('div', { class: 'empty', text: 'Nothing is assigned to you right now.' })); return; }
+    v.appendChild(progress(list));
+    var todo = list.filter(function (x) { return x.status !== 'Ready'; }), done = list.filter(function (x) { return x.status === 'Ready'; });
+    if (!todo.length) v.appendChild(el('div', { class: 'empty', text: 'Everything is checked. Items come back here when they are due.' }));
+    var g = groups(todo); Object.keys(g).forEach(function (f) { v.appendChild(el('h2', { text: f })); g[f].forEach(function (x) { v.appendChild(card(x, false)); }); });
+    if (done.length) { v.appendChild(el('h2', { text: 'Ready' })); done.forEach(function (x) { v.appendChild(card(x, false)); }); }
+  }
+
+  function team(v) {
+    var on = S.items.filter(function (x) { return x.on; });
+    v.appendChild(progress(on));
+    var bad = function (x) { return x.on && (x.status === 'Needs work' || x.status === 'Due for a check'); };
+    var none = function (f) { return !f.primary; };
+    var chips = el('div', { class: 'chips' });
+    [['all', 'All (' + S.farmers.length + ')'],
+     ['bad', 'Needs work or due (' + on.filter(bad).length + ')'],
+     ['none', 'No primary (' + S.farmers.filter(none).length + ')']].forEach(function (p) {
+      chips.appendChild(el('button', { text: p[1], 'aria-pressed': String(filter === p[0]), onclick: function () { filter = p[0]; draw(); } }));
+    });
+    v.appendChild(chips);
+    var g = groups(S.items), shown = 0;
+    S.farmers.forEach(function (f) {
+      var its = g[f.name] || [];
+      if (filter === 'none' && !none(f)) return;
+      if (filter === 'bad') { its = its.filter(bad); if (!its.length) return; }
+      shown++;
+      var live = its.filter(function (x) { return x.on; }), r = live.filter(function (x) { return x.status === 'Ready'; }).length;
+      var isOpen = filter === 'bad' || open['f' + f.name];
+      v.appendChild(el('div', { class: 'card' }, [
+        el('div', { class: 'top' }, [el('div', {}, [el('div', { class: 'name', text: f.name }),
+          el('div', { class: 'meta', text: live.length ? r + ' of ' + live.length + ' ready' : 'Nothing to check' })])]),
+        el('div', { class: 'grid' }, [
+          pick('Primary', S.staff, f.primary, 'Nobody yet', function (n) { save('saveFarmer', [f.name, 'primary', n]); }),
+          pick('Backup', S.staff, f.backup, 'Nobody', function (n) { save('saveFarmer', [f.name, 'backup', n]); })]),
+        its.length && filter !== 'bad' ? el('button', { class: 'link', 'aria-expanded': String(!!isOpen), text: isOpen ? 'Hide supports' : 'Show ' + its.length + (its.length === 1 ? ' support' : ' supports'),
+          onclick: function () { open['f' + f.name] = !isOpen; draw(); } }) : null]));
+      if (isOpen) its.forEach(function (x) { v.appendChild(card(x, true)); });
+    });
+    if (!shown) v.appendChild(el('div', { class: 'empty', text: filter === 'none' ? 'Every farmer has a primary.' : 'Nothing needs work right now.' }));
+  }
+
+  function pick(label, names, now, blank, change) {
+    var s = el('select', { onchange: function () { change(s.value); } }, [el('option', { value: '', text: blank })]);
+    var list = names.slice(); if (now && list.indexOf(now) < 0) list.push(now);
+    list.forEach(function (n) { s.appendChild(el('option', { value: n, text: n })); });
+    s.value = now || '';
+    return el('label', { text: label }, [s]);
+  }
+
+  function card(x, lead) {
+    var ready = x.status === 'Ready', key = 'i' + x.id;
+    var show = open[key] === undefined ? (!ready && !lead) : open[key];
+    var fresh = x.status === 'Not checked yet' || x.status === 'Due for a check' || x.status === 'Off';
+    var d = drafts[x.id] || { a: fresh ? {} : { inPlace: x.inPlace, upToDate: x.upToDate, usable: x.usable }, note: x.note || '' };
+    var send = function (a, note) {
+      save('saveCheck', [x.id, a, note], function () {
+        delete drafts[x.id];
+        if (QS.every(function (q) { return a[q[0]]; })) delete open[key]; else open[key] = true;   // stay open to say what it needs
+      });
+    };
+    var maybe = function () {           // saves once all three are answered
+      if (QS.every(function (q) { return typeof d.a[q[0]] === 'boolean'; })) send(d.a, d.note); else draw();
+    };
+    var det = el('div', { class: 'det', text: x.detail });
+    if (lead) {
+      det.setAttribute('contenteditable', 'plaintext-only'); det.setAttribute('role', 'textbox'); det.setAttribute('aria-label', 'What to check'); det.setAttribute('data-ph', 'Tap to say what to check');
+      det.addEventListener('keydown', function (e) { if (e.key === 'Escape') det.blur(); });
+      det.addEventListener('blur', function () { var t = det.innerText.trim(); if (t !== x.detail.trim()) save('saveItem', [x.id, 'detail', t]); });
+    }
+    var tick = el('button', { class: 'tick' + (ready ? ' on' : ''), html: CHECK, 'aria-label': ready ? x.support + ' is ready. Change it' : 'All three are good for ' + x.support,
+      title: ready ? 'Change' : 'All three are good', onclick: function () {
+        if (ready) { open[key] = !show; draw(); } else send({ inPlace: true, upToDate: true, usable: true }, '');
+      } });
+    var who = x.assigned || 'nobody yet';
+    var meta = [];
+    if (lead || x.assigned !== S.me.name) meta.push('Assigned to ' + who);
+    if (x.last) meta.push('Checked ' + x.last + (x.by ? ' by ' + x.by : ''));
+    if (x.due && ready) meta.push('Next ' + x.due);
+    var kids = [el('div', { class: 'top' }, [x.on ? tick : null, el('div', {}, [el('div', { class: 'name', text: x.support }), det,
+      meta.length ? el('div', { class: 'meta', text: meta.join('. ') }) : null,
+      !show && x.note ? el('div', { class: 'meta', text: 'Needs: ' + x.note }) : null]), el('span', { class: 'st ' + css(x.status), text: x.status })])];
+    if (show && x.on) {
+      var qs = el('div', { class: 'qs' });
+      QS.forEach(function (q) {
+        var b = function (val, t, c) {
+          return el('button', { class: c, text: t, 'aria-pressed': String(d.a[q[0]] === val), 'aria-label': q[1] + ' ' + t,
+            onclick: function () { d.a = Object.assign({}, d.a); d.a[q[0]] = val; drafts[x.id] = d; open[key] = true; maybe(); } });
+        };
+        qs.appendChild(el('div', { class: 'q' }, [el('span', { text: q[1] }), el('div', { class: 'yn' }, [b(true, 'Yes', 'y'), b(false, 'No', 'n')])]));
+      });
+      if (QS.some(function (q) { return d.a[q[0]] === false; })) {
+        var ta = el('textarea', { placeholder: 'For example: reprint and laminate', oninput: function () { d.note = ta.value; drafts[x.id] = d; },
+          onblur: function () { if (ta.value.trim() !== (x.note || '').trim()) { d.note = ta.value; if (QS.every(function (q) { return typeof d.a[q[0]] === 'boolean'; })) send(d.a, d.note); } } });
+        ta.value = d.note; qs.appendChild(el('label', { text: 'What does it need?' }, [ta]));
+      }
+      kids.push(qs);
+    }
+    if (lead) {
+      kids.push(el('div', { class: 'grid' }, [
+        pick('Reassign just this one', S.staff, x.reassign, 'Use the primary', function (n) { save('saveItem', [x.id, 'reassign', n]); }),
+        (function () { var l = pick('Check every', S.every, x.every, '', function (n) { save('saveItem', [x.id, 'every', n]); }); l.querySelector('option').remove(); l.querySelector('select').value = x.every; return l; })()]));
+      kids.push(el('div', {}, [
+        x.on ? el('button', { class: 'link', text: show ? 'Hide the check' : 'Check it now', onclick: function () { open[key] = !show; draw(); } }) : null,
+        el('span', { text: '  ' }),
+        el('button', { class: 'link', text: x.on ? 'Take off the checklist' : 'Put back on the checklist', onclick: function () { save('saveItem', [x.id, 'on', !x.on]); } })]));
+    }
+    return el('div', { class: 'card' + (x.on ? '' : ' off') }, kids);
+  }
+})();
+</script>
+</body>
+</html>
