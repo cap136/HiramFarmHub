@@ -71,16 +71,50 @@
   /* ---------- the bar at the top, and the admin's sheet ---------- */
   var $ = function (id) { return document.getElementById(id); };
   function el(t, txt, cls) { var e = document.createElement(t); if (txt !== undefined) e.textContent = txt; if (cls) e.className = cls; return e; }
+  // "View by" groups the rows. The dropdowns narrow them. Both work together.
+  var NOBODY = 'Nobody yet', ORDER = ['Needs work', 'Due for a check', 'Not checked yet', 'Ready', 'Off'];
+  var by = '', only = { farmer: '', staff: '', status: '', support: '' };
+  var FIELDS = [['farmer', 'Farmer', 'All farmers'], ['staff', 'Assigned to', 'All staff'], ['status', 'Status', 'Any status'], ['support', 'Support', 'All supports']];
+  function val(x, k) { return k === 'staff' ? x.assigned || NOBODY : x[k]; }
+  function choices(k, all) {
+    var list = k === 'farmer' ? DB.farmers.map(function (f) { return f.name; }) : k === 'staff' ? STAFF.map(function (s) { return s.name; }).concat(NOBODY) : k === 'status' ? ORDER.slice(0, 4) : [];
+    all.forEach(function (x) { if (list.indexOf(val(x, k)) < 0) list.push(val(x, k)); });
+    return k === 'support' ? list.sort() : list;
+  }
+  function row(x) {
+    var r = el('tr'); r.appendChild(el('td', x.farmer)); r.appendChild(el('td', x.support)); r.appendChild(el('td', x.detail));
+    [x.inPlace, x.upToDate, x.usable].forEach(function (v) { r.appendChild(el('td', v ? 'Yes' : x.last ? 'No' : '', 'c')); });
+    var s = el('td'); s.appendChild(el('span', x.status, 'st ' + ({ Ready: 'ready', 'Needs work': 'work', 'Due for a check': 'due' }[x.status] || ''))); r.appendChild(s);
+    [x.assigned || NOBODY, x.every, x.last, x.by, x.note].forEach(function (v) { r.appendChild(el('td', v)); });
+    return r;
+  }
+  function wide(b, text, small, cls) {
+    var r = el('tr', undefined, cls), c = el(cls ? 'th' : 'td'), s = el('span', text); c.colSpan = 12;
+    if (cls) c.scope = 'rowgroup';
+    if (small) s.appendChild(el('small', small)); c.appendChild(s); r.appendChild(c); b.appendChild(r);
+  }
   function sheet() {
     var b = $('dRows'); if (!b) return; b.textContent = '';
-    DB.items.map(view).forEach(function (x) {
-      var r = el('tr'); r.appendChild(el('td', x.farmer)); r.appendChild(el('td', x.support)); r.appendChild(el('td', x.detail));
-      [x.inPlace, x.upToDate, x.usable].forEach(function (v) { r.appendChild(el('td', v ? 'Yes' : x.last ? 'No' : '', 'c')); });
-      var s = el('td'); s.appendChild(el('span', x.status, 'st ' + ({ Ready: 'ready', 'Needs work': 'work', 'Due for a check': 'due' }[x.status] || ''))); r.appendChild(s);
-      [x.assigned || 'Nobody yet', x.every, x.last, x.by, x.note].forEach(function (v) { r.appendChild(el('td', v)); });
-      b.appendChild(r);
+    var all = DB.items.map(view), used = false;
+    FIELDS.forEach(function (f) {
+      var s = $('dF_' + f[0]); s.textContent = '';
+      [''].concat(choices(f[0], all)).forEach(function (v) { var o = el('option', v || f[2]); o.value = v; s.appendChild(o); });
+      s.value = only[f[0]]; s.className = only[f[0]] ? 'used' : ''; if (only[f[0]]) used = true;
+    });
+    [].forEach.call(document.querySelectorAll('#dBy button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.by === by)); });
+    var list = all.filter(function (x) { return FIELDS.every(function (f) { return !only[f[0]] || val(x, f[0]) === only[f[0]]; }); });
+    $('dCount').textContent = used ? 'Showing ' + list.length + ' of ' + all.length + ' supports' : all.length + ' supports';
+    $('dClear').hidden = !used;
+    if (!list.length) { wide(b, 'Nothing matches these filters.'); return; }
+    if (!by) { list.forEach(function (x) { b.appendChild(row(x)); }); return; }
+    choices(by, all).forEach(function (name) {
+      var g = list.filter(function (x) { return val(x, by) === name; }); if (!g.length) return;
+      var ready = g.filter(function (x) { return x.status === 'Ready'; }).length;
+      wide(b, name, by === 'status' ? g.length + (g.length === 1 ? ' support' : ' supports') : ready + ' of ' + g.length + ' ready', 'group');
+      g.forEach(function (x) { b.appendChild(row(x)); });
     });
   }
+  function clear() { Object.keys(only).forEach(function (k) { only[k] = ''; }); }
   function mark(k) { [].forEach.call(document.querySelectorAll('#dBar [data-k]'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.k === k)); }); }
   function off() { if (!$('app').hidden) $('out').click(); }
   function go(k) {
@@ -90,8 +124,14 @@
     $('pin').value = k; $('login').requestSubmit();
   }
   document.addEventListener('DOMContentLoaded', function () {
+    FIELDS.forEach(function (f) {
+      var l = el('label', f[1]), s = el('select'); s.id = 'dF_' + f[0]; l.appendChild(s); $('dFilters').appendChild(l);
+      s.addEventListener('change', function () { only[f[0]] = s.value; sheet(); });
+    });
+    [].forEach.call(document.querySelectorAll('#dBy button'), function (b) { b.addEventListener('click', function () { by = b.dataset.by; sheet(); }); });
+    $('dClear').addEventListener('click', function () { clear(); sheet(); $('dF_farmer').focus(); });
     [].forEach.call(document.querySelectorAll('#dBar [data-k]'), function (b) { b.addEventListener('click', function () { go(b.dataset.k); }); });
-    $('dReset').addEventListener('click', function () { DB = fresh(); keep(); go('pin'); });
+    $('dReset').addEventListener('click', function () { DB = fresh(); by = ''; clear(); keep(); go('pin'); });
     $('login').addEventListener('submit', function () { var k = $('pin').value; setTimeout(function () { if (!$('app').hidden) mark(k); }, 300); });
     $('out').addEventListener('click', function () { $('dSheet').hidden = true; mark('pin'); });
   });

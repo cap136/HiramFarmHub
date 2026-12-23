@@ -67,6 +67,13 @@
   table { border-collapse:collapse; width:100%; min-width:1050px; font-size:14px; }
   th { background:var(--green); color:#fff; text-align:left; } th, td { padding:8px; border:1px solid var(--line); vertical-align:top; } td.c { text-align:center; }
   td .st { display:inline-block; white-space:nowrap; }
+  #dSheet .chips { margin:14px 0 10px; align-items:center; } #dSheet .chips span { font-size:14px; color:var(--soft); }
+  .filters { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; }
+  .filters select.used { border:2px solid var(--green); font-weight:bold; }
+  .count { display:flex; align-items:center; gap:14px; min-height:42px; margin-top:6px; font-size:14px; } .count .link { font-size:14px; }
+  #dSheet .scroll { margin-top:0; }
+  tr.group th { background:#e3ede6; color:var(--deep); font-size:15px; } tr.group span { position:sticky; left:8px; } tr.group small { font-weight:normal; font-size:14px; margin-left:10px; }
+  @media (max-width:640px) { .filters { grid-template-columns:1fr 1fr; } }
 </style>
 </head>
 <body>
@@ -89,10 +96,13 @@
 <section id="dSheet" hidden>
   <h1>Admin list</h1>
   <p class="meta">A picture of the spreadsheet admin would work in. It updates as staff check things off. In the real one, admin can also edit here.</p>
+  <div class="chips" id="dBy" role="group" aria-label="View by"><span>View by</span><button data-by="">Whole list</button><button data-by="farmer">Farmer</button><button data-by="staff">Staff</button><button data-by="status">Status</button><button data-by="support">Support</button></div>
+  <div class="filters" id="dFilters"></div>
+  <div class="count"><span id="dCount" role="status"></span><button class="link" id="dClear" hidden>Clear filters</button></div>
   <div class="scroll" tabindex="0" aria-label="Admin list"><table><thead><tr><th>Farmer</th><th>Support</th><th>What to check</th><th>In place</th><th>Up to date</th><th>Usable</th><th>Status</th><th>Assigned to</th><th>Check every</th><th>Last checked</th><th>Checked by</th><th>What it needs</th></tr></thead><tbody id="dRows"></tbody></table></div>
 </section>
 <div id="msg" role="status" hidden></div>
-<script src="demo.js"></script>
+<script src="demo.js?v=2"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
