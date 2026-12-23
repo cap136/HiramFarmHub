@@ -49,7 +49,60 @@ function shareStamp(){
  const name=(n,key)=>{if(n.dataset.pe)return;const old=was(n);n.dataset.pe=key;moveEdits(old,key)};
  view.querySelectorAll(".ucover:not(.lcover)").forEach((n,i)=>{if(!i)name(n,"s.c-"+k.replace(/-.*$/,""))});
  {const h=k==="help"&&view.querySelector(".hpage>h2");if(h)name(h,"s.c-help.0")}
+ if(isPlan(k))planStamp();
  view.querySelectorAll(HEADS).forEach(n=>{if(n.dataset.pe||n.dataset.bind||n.closest(".ucover,.pe-free,.pe-layer,button,a,[data-bind]")||n.querySelector("[data-bind]"))return;const t=norm(n.textContent);if(!t||/\d/.test(t)||t.length>70)return;name(n,"s.h-"+t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""))});
+}
+/* activity plan pages (l1, l2...) are all built the same. Each box is named by what it is (p.pf-steps, p.pf-mat), not by its place,
+   because a plan can leave a box out. So the same name means the same part on every plan, whether it's showing or being typed in. */
+function planStamp(){
+ view.querySelectorAll(".pgrid>.pf").forEach(n=>{if(n.dataset.pe)return;const c=[...n.classList].find(x=>/^pf-/.test(x)),i=n.querySelector("[data-pf]"),k=c?c.slice(3):i?i.dataset.pf.split("|")[2]:"";if(!k)return;
+  const a=[];for(let x=n;x&&x!==view;x=x.parentElement)a.unshift([...x.parentElement.children].filter(y=>!y.classList.contains("pe-layer")&&!y.classList.contains("pe-draw")).indexOf(x));
+  const old="v."+a.join("."),key="p.pf-"+k,p=E.pages[pk];n.dataset.pe=key;
+  if(c&&p&&p.el)for(const x of Object.keys(p.el))if(x===old||x.startsWith(old+".")){const y=key+x.slice(old.length);if(!p.el[y])p.el[y]=p.el[x];delete p.el[x];MIG.add(pk)}});
+}
+/* ---------- where a look is used: this plan, every plan, or some plans ----------
+   A look shared by several plans is one record, E.pages["_set-..."]={el:{part:look},on:"all" or ["l1","l4"]}, so changing it later changes all of them.
+   For one part of one plan the order is: the page's own look, then a "some" set, then the "all" set, then the site-wide heading look.
+   Words never travel: on a plan they stay on that page ("part|w"), and shared headings keep theirs in "_site". */
+const isPlan=k=>/^l\d+$/.test(k||""),isSet=k=>/^_set-/.test(k);
+const planKeys=()=>{const A=window.YCH_APP;return A&&A.PE?A.PE.flatMap(u=>u.lessons.map(l=>"l"+l.n)):[]};
+const looks=(p,path)=>!!(p&&p.el&&p.el[path]);
+function setFor(path,k){k=k||pk;let all="";for(const x in E.pages){if(!isSet(x)||!looks(E.pages[x],path))continue;const on=E.pages[x].on;if(on==="all")all=x;else if((on||[]).includes(k))return x}return all}
+function ST(path,make){if(isM(path))return SP(make);if(isPlan(pk)){if(looks(E.pages[pk],path))return P(make);const s=setFor(path);if(s)return E.pages[s]}return isS(path)?SP(make):P(make)}
+function scopeOf(path){if(looks(E.pages[pk],path))return "page";const s=setFor(path);return s?(E.pages[s].on==="all"?"all":"some"):isS(path)?"site":"page"}
+/* where a part's words are kept */
+function wordAt(path,make){return isPlan(pk)&&!isM(path)?(isS(path)?[SP(make),path]:[P(make),path+"|w"]):[isS(path)?SP(make):P(make),path]}
+function lookOnly(d){const c=JSON.parse(JSON.stringify(d||{}));delete c.t;delete c.o;return c}
+function fam(){const m={};for(const k in E.pages)if(isSet(k)||isPlan(k))m[k]=JSON.stringify(E.pages[k]);return m}
+let lastF=fam();
+function famKeys(){const n=fam(),out=[];for(const k of new Set([...Object.keys(n),...Object.keys(lastF)]))if(n[k]!==lastF[k])out.push(k);lastF=n;return out}
+function applyPlan(){
+ if(!isPlan(pk))return;const done=new Set(),p=E.pages[pk]||{},go=(path,d)=>{done.add(path);view.querySelectorAll(`[data-pe="${CSS.escape(path)}"]`).forEach(n=>{if(!(typing&&typing.node===n))applyEl(n,d)})};
+ for(const x in E.pages)if(isSet(x))for(const path in E.pages[x].el||{})if(!looks(p,path)&&setFor(path)===x)go(path,E.pages[x].el[path]);
+ for(const path in p.el||{})if(!/\|w$/.test(path))go(path,p.el[path]);
+ for(const path in p.el||{})if(/\|w$/.test(path)){const d=p.el[path],n=q(path.slice(0,-2));if(!n||(typing&&typing.node===n))continue;if(norm(n.textContent)===d.o||n.dataset.peT==="1"){n.textContent=d.t;n.dataset.peT="1";if(/\n/.test(d.t))n.style.whiteSpace="pre-line"}}
+}
+/* use the look of these parts on: "page", "all", "site" (shared headings only) or a list of plans */
+function scopeTo(paths,where){
+ snap();const cover=where==="all"?planKeys():Array.isArray(where)?where:[],box={};
+ const lift=(k,path)=>{const e=E.pages[k]&&E.pages[k].el;if(!e||!e[path])return;if(e[path].t!=null&&!isS(path))e[path+"|w"]={o:e[path].o,t:e[path].t};delete e[path]};
+ for(const path of paths){
+  const was=setFor(path),own1=looks(E.pages[pk],path),d=lookOnly((ST(path)||{el:{}}).el[path]);
+  if(where==="page"){lift(pk,path);P(true).el[path]=d;continue}
+  if(where==="site"){Object.keys(E.pages).forEach(k=>{if(isSet(k)&&looks(E.pages[k],path))delete E.pages[k].el[path];else if(isPlan(k))lift(k,path)});const s=SP(true),o=s.el[path]||{};s.el[path]=Object.assign(d,o.t!=null?{t:o.t,o:o.o}:{});continue}
+  if(!own1&&was&&E.pages[was].on!=="all")delete E.pages[was].el[path];
+  if(where==="all")Object.keys(E.pages).forEach(k=>{if(isPlan(k))lift(k,path)});
+  Object.keys(E.pages).forEach(k=>{if(!isSet(k)||!looks(E.pages[k],path))return;const S=E.pages[k];
+   if(where==="all"){delete S.el[path];return}if(S.on==="all")return;
+   const left=S.on.filter(x=>!cover.includes(x));if(left.length===S.on.length)return;const keep=S.el[path];delete S.el[path];
+   if(left.length)E.pages["_set-"+uid()]={el:{[path]:keep},ord:{},items:[],on:left}});
+  cover.forEach(k=>lift(k,path));
+  box[path]=d;
+ }
+ if(Object.keys(box).length)E.pages["_set-"+uid()]={el:box,ord:{},items:[],on:where==="all"?"all":cover.slice()};
+ save();apply();drawSel();panelDraw();
+ const n=planKeys().length,msg=where==="page"?"Now just on this page.":where==="site"?"Now on every page that has this heading.":where==="all"?`Now on all ${n} activity plans.`:`Now on ${cover.length} activity plan${cover.length===1?"":"s"}.`;
+ setTimeout(()=>{clearTimeout(uchipQ);showUndo(msg,IC.undo+"Undo",()=>undo())},0);
 }
 /* edits made before headers were shared, saved by their place on one page */
 function moveEdits(old,key){
@@ -93,15 +146,15 @@ const tabEnd=e=>{if(!TD||e.pointerId!==TD.id)return;const d=TD;TD=null;if(!d.on)
 document.addEventListener("pointerup",tabEnd);document.addEventListener("pointercancel",tabEnd);
 document.addEventListener("click",e=>{if(Date.now()-TDX<400&&e.target.closest&&e.target.closest("#crumbs")){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener("keydown",e=>{const b=ON&&e.shiftKey&&/^Arrow(Left|Right)$/.test(e.key)&&e.target.closest&&e.target.closest("#crumbs button[data-go]");if(!b)return;const L=tabBtns(),i=L.indexOf(b),n=L[i+(e.key==="ArrowLeft"?-1:1)];if(i<0||!n)return;e.preventDefault();e.stopImmediatePropagation();const was=L.map(x=>x.dataset.go).join();e.key==="ArrowLeft"?n.before(b):n.after(b);b.focus();saveTabs(was)},true);
-function applyShared(){const sp=SP();if(sp)for(const path in sp.el)if(!isM(path))view.querySelectorAll(`[data-pe="${CSS.escape(path)}"]`).forEach(n=>{if(!(typing&&typing.node===n))applyEl(n,sp.el[path])});nameTabs()}
+function applyShared(){const sp=SP();if(sp)for(const path in sp.el)if(!isM(path))view.querySelectorAll(`[data-pe="${CSS.escape(path)}"]`).forEach(n=>{if(typing&&typing.node===n)return;let d=sp.el[path];if(isPlan(pk)){const s=scopeOf(path);if(s!=="site"){d=lookOnly(ST(path).el[path]);if(sp.el[path].t!=null){d.t=sp.el[path].t;d.o=sp.el[path].o}}}applyEl(n,d)});nameTabs()}
 function SP(make){let p=E.pages[SITE];if(!p&&make)p=E.pages[SITE]={el:{},ord:{},items:[]};if(p){p.el=p.el||{};p.ord=p.ord||{};p.items=p.items||[]}return p}
-function PX(make){return sel&&sel.kind==="el"&&isS(sel.path)?SP(make):P(make)}
+function PX(make){return sel&&sel.kind==="el"?ST(sel.path,make):P(make)}
 const inRoot=t=>!!t&&(view.contains(t)||(!!MAST&&MAST.contains(t)));
 function tidy(){for(const k in E.pages){if(/^vis-/.test(k))continue;const p=E.pages[k];if(!Object.keys(p.el||{}).length&&!Object.keys(p.ord||{}).length&&!(p.items||[]).length&&!p.grid&&!p.tabs&&!(p.lib||[]).length)delete E.pages[k]}}
 let savedT;
 function say(m){const s=document.querySelector(".pe-bar .saved");if(!s)return;s.textContent=m;s.classList.add("show");clearTimeout(savedT);savedT=setTimeout(()=>s.classList.remove("show"),3500)}
 let lastSite=null;
-function save(keys){own();tidy();keys=(keys||[pk]).slice();if(MIG.size){keys.push(SITE,...MIG);MIG.clear()}applyShared();const sj=JSON.stringify(E.pages[SITE]||null);if(lastSite!==null&&sj!==lastSite)keys.push(SITE);lastSite=sj;const ok=lsSet(LS,E);keys.forEach(k=>DIRTY.add(k));lsSet(LS+"-dirty",[...DIRTY]);
+function save(keys){own();tidy();keys=(keys||[pk]).slice();if(MIG.size){keys.push(SITE,...MIG);MIG.clear()}applyShared();const sj=JSON.stringify(E.pages[SITE]||null);if(lastSite!==null&&sj!==lastSite)keys.push(SITE);lastSite=sj;keys.push(...famKeys());const ok=lsSet(LS,E);keys.forEach(k=>DIRTY.add(k));lsSet(LS+"-dirty",[...DIRTY]);
  if(tok()){say("Saving...");clearTimeout(pushT);pushT=setTimeout(push,1500)}else say(ok?"Saved on this device. Add your GitHub key (More > Settings) so everyone sees it":"Not saved: this device is full")}
 
 /* ---------- the Google Sheet ---------- */
@@ -131,7 +184,7 @@ async function pull(){
   Object.assign(REMOTE,j.pics||{});for(const id in REMOTE)if(!IMG[id]||!/^data:/.test(IMG[id]))IMG[id]=REMOTE[id];
   const before=JSON.stringify(E.pages);const local=E.pages;E.pages=j.pages||{};
   for(const k of DIRTY)if(local[k])E.pages[k]=local[k];else delete E.pages[k]; /* changes not sent yet win */
-  lsSet(LS,E);return before!==JSON.stringify(E.pages);
+  lastF=fam();lsSet(LS,E);return before!==JSON.stringify(E.pages);
  }catch(e){return false}
 }
 window.addEventListener("pagehide",()=>{if(DIRTY.size&&tok())push(true)});
@@ -147,11 +200,14 @@ async function loadAllImg(){const db=await dbp;if(!db)return;await new Promise(r
 const UNDO={},REDO={};
 /* "Undo" pop-up right after each change */
 const uchip=document.createElement("div");uchip.className="pe-undochip";uchip.setAttribute("role","status");document.body.appendChild(uchip);let uchipT;
-function showUndo(msg,btnLab,fn){if(!ON)return;uchip.innerHTML=`<span>${msg}</span><button type="button">${btnLab}</button>`;uchip.querySelector("button").onclick=()=>{fn();};uchip.classList.add("show");clearTimeout(uchipT);uchipT=setTimeout(()=>uchip.classList.remove("show"),6000)}
+function changedChip(){
+ const on=isPlan(pk)&&sel&&sel.kind==="el"&&!isM(sel.path),sc=on?scopeOf(sel.path):"";
+ showUndo(!on?"Changed.":{page:"Changed on this page only.",all:"Changed on all activity plans.",some:"Changed on the plans you picked.",site:"Changed on every page with this heading."}[sc],IC.undo+"Undo",()=>undo(),on?["Use it on...",()=>{uchip.classList.remove("show");PP.small=false;panelOpen();const b=panel.querySelector(".pe-pb");if(b)b.scrollTop=0}]:null)}
+function showUndo(msg,btnLab,fn,more){if(!ON)return;uchip.innerHTML=`<span>${msg}</span>${more?`<button type="button" class="alt">${more[0]}</button>`:""}<button type="button" class="un">${btnLab}</button>`;uchip.querySelector(".un").onclick=()=>{fn();};if(more)uchip.querySelector(".alt").onclick=more[1];uchip.classList.add("show");clearTimeout(uchipT);uchipT=setTimeout(()=>uchip.classList.remove("show"),6000)}
 let uchipQ=0;
-function snap(){clearTimeout(uchipQ);uchipQ=setTimeout(()=>showUndo("Changed.",IC.undo+"Undo",()=>undo()),350);const p=JSON.stringify({p:P()||null,s:E.pages[SITE]||null});(UNDO[pk]=UNDO[pk]||[]).push(p);if(UNDO[pk].length>80)UNDO[pk].shift();REDO[pk]=[];own();barState()}
-function restoreSnap(j){const o=JSON.parse(j);if(o&&("p" in o||"s" in o)){if(o.p)E.pages[pk]=o.p;else delete E.pages[pk];if(o.s)E.pages[SITE]=o.s;else delete E.pages[SITE];resetMast()}else E.pages[pk]=o}
-function curSnap(){return JSON.stringify({p:P()||null,s:E.pages[SITE]||null})}
+function snap(){clearTimeout(uchipQ);uchipQ=setTimeout(changedChip,350);const p=curSnap();(UNDO[pk]=UNDO[pk]||[]).push(p);if(UNDO[pk].length>80)UNDO[pk].shift();REDO[pk]=[];own();barState()}
+function restoreSnap(j){const o=JSON.parse(j);if(o&&("p" in o||"s" in o)){if(o.p)E.pages[pk]=o.p;else delete E.pages[pk];if(o.s)E.pages[SITE]=o.s;else delete E.pages[SITE];if(o.m){for(const k in E.pages)if(k!==pk&&(isSet(k)||isPlan(k)))delete E.pages[k];Object.assign(E.pages,o.m)}resetMast()}else E.pages[pk]=o}
+function curSnap(){const o={p:P()||null,s:E.pages[SITE]||null};if(isPlan(pk)){o.m={};for(const k in E.pages)if(k!==pk&&(isSet(k)||isPlan(k)))o.m[k]=E.pages[k]}return JSON.stringify(o)}
 function undo(){const u=UNDO[pk];if(!u||!u.length){showUndo("Nothing left to undo on this page.","OK",()=>uchip.classList.remove("show"));return}setTimeout(()=>{clearTimeout(uchipQ);showUndo("Undid your last change.",IC.redo+"Redo",()=>redo())},0);(REDO[pk]=REDO[pk]||[]).push(curSnap());restoreSnap(u.pop());save();deselect();rerender();barState()}
 function redo(){const r=REDO[pk];if(!r||!r.length)return;setTimeout(()=>{clearTimeout(uchipQ);showUndo("Put it back.",IC.undo+"Undo",()=>undo())},0);(UNDO[pk]=UNDO[pk]||[]).push(curSnap());restoreSnap(r.pop());save();deselect();rerender();barState()}
 function rerender(){try{if(typeof redraw==="function"&&redraw)redraw();else route()}catch(e){try{route()}catch(x){}}apply()}
@@ -283,7 +339,9 @@ let mastHTML=MAST?MAST.innerHTML:"";
 function resetMast(){if(!MAST)return;MAST.removeAttribute("style");MAST.classList.remove("pe-hid");MAST.innerHTML=mastHTML;MAST.querySelectorAll("*").forEach(n=>{n.removeAttribute("data-pe")});stamp(MAST,"m")}
 const CLICKY='a[href],button,[data-go],[data-act],[onclick],[role="button"],summary,.lk,.tile,.urow,label[for]';
 function clickableOf(n){if(!n||n===MAST||n===view)return null;const c=n.closest(CLICKY);return c&&inRoot(c)&&!c.closest(".pe-layer")?c:null}
-function selectable(n){if(n&&n===MAST)return true;return n&&n!==view&&n.nodeType===1&&inRoot(n)&&!n.closest(".pe-layer")&&(n.matches(CARD)||isTexty(n))}
+const isList=n=>!!(n&&n.matches&&n.matches(".pf>ul,.pf>ol"));
+let lineOf=null,tapAt=[0,0];/* the one line picked inside a list */
+function selectable(n){if(n&&n===MAST)return true;if(isPlan(pk)&&n&&n.nodeType===1){if(isList(n))return n!==(lineOf&&lineOf.parentElement);if(n.matches(".pf li"))return n===lineOf}return n&&n!==view&&n.nodeType===1&&inRoot(n)&&!n.closest(".pe-layer")&&(n.matches(CARD)||isTexty(n))}
 function chainOf(t){const a=[];for(let n=t;n&&n!==view;n=n.parentElement){if(n.closest&&n.closest("svg")&&n.tagName.toLowerCase()!=="svg"){continue}if(selectable(n))a.push(n);if(n===MAST)break}return a}
 
 /* ---------- stamping: every part of the page gets a stable name ---------- */
@@ -306,8 +364,9 @@ function apply(){
   const p=P();
   if(p){
    for(const pp in p.ord){const par=q(pp);if(!par)continue;const kids=p.ord[pp].map(k=>par.querySelector(`:scope > [data-pe="${CSS.escape(k)}"]`)).filter(Boolean);const rest=[...par.children].filter(c=>!kids.includes(c)&&!c.classList.contains("pe-layer")&&!c.classList.contains("pe-draw"));kids.concat(rest).forEach(c=>par.appendChild(c))}
-   for(const path in p.el){const n=q(path);if(n)applyEl(n,p.el[path])}
+   if(!isPlan(pk))for(const path in p.el){const n=q(path);if(n)applyEl(n,p.el[path])}
   }
+  applyPlan();
   if(!layer||!view.contains(layer)){layer=document.createElement("div");layer.className="pe-layer";view.appendChild(layer)}
   else view.appendChild(layer);
   drawItems();placeDraw();
@@ -412,7 +471,7 @@ function refreshItem(it){const n=nodeOfItem(it.id);if(n)layoutItem(n,it);drawSel
 /* ---------- selection ---------- */
 let sel=null,adjust=false,typing=null;
 function markMulti(){if(!layer)return;layer.querySelectorAll(".pe-msel").forEach(n=>n.classList.remove("pe-msel"));if(sel&&sel.kind==="multi")sel.ids.forEach(id=>{const n=nodeOfItem(id);if(n)n.classList.add("pe-msel")})}
-function select(s){
+function select(s){if(!(s&&s.node&&s.node===lineOf))lineOf=null;
  if(s&&s.kind==="item"&&!s.drill){const it=itemOf(s.id);if(it&&it.g){const ids=P().items.filter(x=>x.g===it.g).map(x=>x.id);if(ids.length>1)s={kind:"multi",ids}}}
  if(s&&s.kind==="multi"&&s.ids.length===1)s={kind:"item",id:s.ids[0],drill:true};
  if(s&&s.kind==="multi"&&!s.ids.length)s=null;
@@ -457,7 +516,7 @@ function drawTools(R){
  }else{
   const d=(PX()||{el:{}}).el[sel.path]||{};
   h+=tb("panel",IC.sliders,"Edit box");
-  if(isTexty(sel.node))h+=tb("type",IC.type,"Type new words");
+  if(isTexty(sel.node)&&!sel.node.closest(".pe-free"))h+=tb("type",IC.type,"Type new words");
   if(sel.node.matches(PICSEL)&&cardOf(sel.node))h+=tb("grpup",IC.group,"Group with its box");
   else if(sel.node.matches(CARDSEL)&&[...sel.node.querySelectorAll("svg,.art,img")].some(x=>!x.classList.contains("pe-elpic")))h+=tb("grp",d.grp?IC.multi:IC.group,d.grp?"Ungroup the picture":"Group the picture with this box",!!d.grp);
   const par=chainOf(sel.node.parentElement||view)[0];if(par)h+=tb("bigger",IC.bigger,"Pick the bigger part");
@@ -478,7 +537,7 @@ function drawTools(R){
 function startTyping(){
  if(!sel||sel.kind==="multi")return;
  if(sel.kind==="item"){const it=itemOf(sel.id);if(!it||it.k!=="text")return;const n=nodeOfItem(it.id);snap();if(it.arc)n.textContent=it.t||"";n.contentEditable=plainOK()?"plaintext-only":"true";typing={kind:"item",node:n,it};}
- else{const n=sel.node;if(!isTexty(n))return;const d=(PX()||{el:{}}).el[sel.path];snap();typing={kind:"el",node:n,path:sel.path,orig:d&&d.o!=null?d.o:norm(n.textContent)};n.contentEditable=plainOK()?"plaintext-only":"true"}
+ else{const n=sel.node;if(!isTexty(n))return;const wa=wordAt(sel.path),d=((wa[0]||{el:{}}).el||{})[wa[1]];snap();typing={kind:"el",node:n,path:sel.path,orig:d&&d.o!=null?d.o:norm(n.textContent)};n.contentEditable=plainOK()?"plaintext-only":"true"}
  const n=typing.node;n.focus();try{const r=document.createRange();r.selectNodeContents(n);const s=getSelection();s.removeAllRanges();s.addRange(r)}catch(e){}
  drawSel();
 }
@@ -489,19 +548,19 @@ function endTyping(){
  n.removeAttribute("contenteditable");
  if(T.kind==="item"){T.it.t=t;if(!t){const p=P();p.items=p.items.filter(x=>x!==T.it);save();drawItems();deselect(true);return}save();refreshItem(T.it);return}
  if(n.dataset.bind&&YE().bindText){/* words tied to site data: change them everywhere they show */const p0=PX(true),d0=p0.el[T.path];if(d0){delete d0.t;delete d0.o;if(!Object.keys(d0).length)delete p0.el[T.path]}delete n.dataset.peT;save();YE().bindText(n.dataset.bind,t);return}
- const p=PX(true),d=p.el[T.path]=p.el[T.path]||{};
+ const [p,wp]=wordAt(T.path,true),d=p.el[wp]=p.el[wp]||{};
  if(!t||t===T.orig){delete d.t;delete d.o;n.textContent=T.orig;delete n.dataset.peT}else{d.o=T.orig;d.t=t;n.textContent=t;n.dataset.peT="1";if(/\n/.test(t))n.style.whiteSpace="pre-line"}
- if(!Object.keys(d).length)delete p.el[T.path];
+ if(!Object.keys(d).length)delete p.el[wp];
  save();drawSel();
  if(isS(T.path)&&!isM(T.path)){if(d.t)setTimeout(()=>say("Changed on every page that shows it"),0);else{deselect();rerender()}}
 }
 
 /* ---------- pointer: pick, drag, resize, turn, slide, pinch ---------- */
 let g=null;const ptrs=new Map();
-function inUI(t){return t.closest&&t.closest(".pe-bar,.pe-panel,.pe-pal,.pe-menu,.pe-tools,.pe-tip,.pe-toggle,.pe-free")}
+function inUI(t){return t.closest&&t.closest(".pe-bar,.pe-panel,.pe-pal,.pe-undochip,.pe-menu,.pe-tools,.pe-tip,.pe-toggle,.pe-free")}
 const PICSEL="svg,img,.art";const CARDSEL=".lk,.tile,.urow,.btn,.umenu > *,.otr,.ws";
 function cardOf(n){const c=n&&n.parentElement&&n.parentElement.closest(CARDSEL);return c&&inRoot(c)?c:null}
-function elData(n){const pa=pathOf(n),p=P();return (p&&p.el&&p.el[pa])||(SP()&&SP().el&&SP().el[pa])||{}}
+function elData(n){const pa=pathOf(n),p=P();return (p&&p.el&&p.el[pa])||(isPlan(pk)&&(ST(pa)||{el:{}}).el[pa])||(SP()&&SP().el&&SP().el[pa])||{}}
 function cardGrouped(c){try{return !!elData(c).grp}catch(e){return false}}
 function hit(t){
  const itn=t.closest&&t.closest(".pe-item");if(itn&&view.contains(itn))return {kind:"item",id:itn.dataset.id};
@@ -619,7 +678,7 @@ function endPtr(e){
   if(!G.h){deselect();return}
   if(G.fromGrab){drawSel();return}
   if(G.isSel&&sel&&sel.kind==="multi"){const its=sel.ids.map(itemOf);if(G.h.kind==="item"&&its.length&&its[0]&&its[0].g&&its.every(x=>x&&x.g===its[0].g))select({kind:"item",id:G.h.id,drill:true});return}
-  if(G.isSel)secondTap();
+  tapAt=[e.clientX,e.clientY];if(G.isSel)secondTap();
   else select(G.h.kind==="el"?{kind:"el",node:G.h.node,path:pathOf(G.h.node)}:{kind:"item",id:G.h.id});
   return;
  }
@@ -628,7 +687,7 @@ function endPtr(e){
   const n=sel.node,par=n.parentElement,kids=[...par.children];const before=kids.indexOf(n)>kids.indexOf(dropT);
   dropT.classList.remove("pe-hov");par.insertBefore(n,before?dropT:dropT.nextSibling);
   G.d.x=0;G.d.y=0;applyEl(n,G.d);
-  elStore(pathOf(par)).ord[pathOf(par)]=[...par.children].filter(c=>c.dataset.pe&&!c.classList.contains("pe-layer")).map(c=>c.dataset.pe);
+  (isS(pathOf(par))?SP(true):P(true)).ord[pathOf(par)]=[...par.children].filter(c=>c.dataset.pe&&!c.classList.contains("pe-layer")).map(c=>c.dataset.pe);
   dropT=null;
  }
  if(G.d){const p=PX(true);cleanEl(p,sel.path)}
@@ -636,6 +695,7 @@ function endPtr(e){
 }
 function cleanEl(p,path){const d=p.el[path];if(!d)return;for(const k of ["x","y","r","z","w","hh","ta","va","lh","ls","ow","gl","sh","dec","tt","font","b","it","bc"])if(!d[k])delete d[k];if(d.s===1)delete d.s;if(!Object.keys(d).length)delete p.el[path]}
 function secondTap(){
+ if(sel.kind==="el"&&isList(sel.node)){const li=[...sel.node.children].find(x=>{const b=x.getBoundingClientRect();return tapAt[1]>=b.top-2&&tapAt[1]<=b.bottom+2});if(li){lineOf=li;select({kind:"el",node:li,path:pathOf(li)})}return}
  if(sel.kind==="item"){const it=itemOf(sel.id);if(!it)return;if(it.k==="text")startTyping();else if(it.k==="pic"){if(!it.img)onClick(()=>choosePic(it));else{adjust=!adjust;drawSel();panelDraw()}}else panelOpen();return}
  if(isTexty(sel.node))startTyping();else panelOpen();
 }
@@ -751,7 +811,7 @@ function act(a,v){
   case "hide":{snap();d.h=!d.h;if(!d.h)delete d.h;applyEl(sel.node,d);cleanEl(p,sel.path);save();drawSel();panelDraw();return}
  case "putbackM":return;
   case "putback":if(isM(sel.path)){snap();const path=sel.path;delete SP(true).el[path];save();resetMast();apply();const n=q(path);if(n)select({kind:"el",node:n,path});else deselect();return}
-  {snap();delete p.el[sel.path];const path=sel.path;save();rerender();const n=q(path);if(n)select({kind:"el",node:n,path});else deselect();return}
+  {snap();delete p.el[sel.path];const path=sel.path;if(isPlan(pk)&&!isS(path)&&E.pages[pk]&&E.pages[pk].el)delete E.pages[pk].el[path+"|w"];save();rerender();const n=q(path);if(n)select({kind:"el",node:n,path});else deselect();return}
   case "fit":{snap();it.fit=v;it.z=1;it.px=0;it.py=0;save();refreshItem(it);panelDraw();return}
   case "recenter":{snap();it.z=1;it.px=0;it.py=0;save();refreshItem(it);panelSync();return}
   case "frame":{snap();it.sh=v;save();refreshItem(it);panelDraw();return}
@@ -1067,7 +1127,7 @@ function lookColors(o,isItem){
 }
 /* ---------- change a color everywhere it's used ---------- */
 function rgbHex(c){return normC(c)}
-function elStore(path){return isS(path)?SP(true):P(true)}
+function elStore(path){return ST(path,true)}
 function colorHits(hex){
  const out=[],roots=[view].concat(MAST?[MAST]:[]);
  roots.forEach(r=>{[r,...r.querySelectorAll("*")].forEach(el=>{if(el.closest(".pe-layer,.pe-sel,.pe-tools")||(el.closest("svg")&&!el.matches("svg")))return;if(el.matches("script,style,br"))return;
@@ -1096,7 +1156,33 @@ function everySection(){
  const cols=colorsOf();if(!cols.length)return "";
  return `<details class="pe-fx"><summary>Change a color everywhere</summary><p class="pe-note">Tap a color from this one, pick the new color, and everything on this page in that color changes too.${YE().designColors?" Site colors (top bar, cards, highlight) change on every page.":""}</p><div class="pe-row">${cols.map(c=>{const n=colorHits(c).n,sk=siteColorKey(c);return `<label class="pe-every" title="Change ${c} everywhere"><span style="background:${c}"></span><small>${n} on page${sk?" + site":""}</small><input type="color" data-every="${c}" value="${c}" aria-label="Change ${c} everywhere"></label>`}).join("")}</div></details>`;
 }
+/* activity plans: which plans use this look */
+function scopeSection(){
+ const sc=scopeOf(sel.path),n=planKeys().length,s=sc==="some"?E.pages[setFor(sel.path)].on.length:0;
+ const b=(v,l)=>`<button type="button" class="pe-b" data-scope="${v}" aria-pressed="${sc===v}">${l}</button>`;
+ return `<div class="pe-scope"><b>Use this look on</b><div class="pe-row">${b("page","Just this page")}${b("all",`All ${n} activity plans`)}${b("some",s?`Some (${s})...`:"Some...")}${isS(sel.path)?b("site","Every page with this heading"):""}</div><p class="pe-note">${{page:"Changes here stay on this page.",all:"Changes here go to every activity plan, and to new ones you add.",some:"Changes here go to the plans you picked.",site:"Changes here go to every page that has this heading."}[sc]}${isList(sel.node)?" Tap a line again to pick just that line.":""}</p></div>`}
+const samBox=document.createElement("div");samBox.className="pe-panel pe-picbox pe-sambox";samBox.hidden=true;samBox.setAttribute("role","dialog");samBox.setAttribute("aria-label","Pick activity plans");document.body.appendChild(samBox);
+let SAM=null;
+function samOpen(paths,ticked){
+ const A=window.YCH_APP;SAM={paths,on:new Set([pk,...ticked])};
+ samBox.innerHTML=`<div class="pe-ph2"><span>${paths.length>1?"Use this page's look on":"Which activity plans?"}</span><button type="button" data-sam="x" title="Close" aria-label="Close">${IC.x}</button></div><div class="pe-pb"><div class="pe-row"><button type="button" class="pe-b" data-sam="all">Tick all</button><button type="button" class="pe-b" data-sam="none">Clear</button></div>${paths.length>1?`<p class="pe-note">${paths.length} changed parts. Sizes, colors and positions are used. Each plan keeps its own words. Added pictures and text boxes stay on this page.</p>`:""}
+ <div class="pe-samlist">${A.PE.filter(u=>u.lessons.length).map(u=>`<fieldset><label class="ar"><input type="checkbox" data-area="${u.n}"> ${esc(A.themeName(u))}</label>${u.lessons.map(l=>`<label><input type="checkbox" data-pl="l${l.n}" data-in="${u.n}"${"l"+l.n===pk?" disabled":""}> ${esc(A.planTitle(l))}${"l"+l.n===pk?" (this page)":""}</label>`).join("")}</fieldset>`).join("")}</div></div><button type="button" class="pe-samgo" data-sam="go"></button>`;
+ panel.hidden=true;closeMenus();samBox.hidden=false;const w=Math.min(360,innerWidth-16);samBox.style.left=Math.max(8,innerWidth-w-14)+"px";samBox.style.top=(innerWidth<480?60:90)+"px";samSync()}
+function samSync(){samBox.querySelectorAll("[data-pl]").forEach(i=>i.checked=SAM.on.has(i.dataset.pl));
+ samBox.querySelectorAll("[data-area]").forEach(a=>{const L=[...samBox.querySelectorAll(`[data-in="${a.dataset.area}"]`)],c=L.filter(i=>i.checked).length;a.checked=c===L.length;a.indeterminate=c>0&&c<L.length});
+ const n=SAM.on.size,all=n>=planKeys().length;samBox.querySelector(".pe-samgo").textContent=all?`Use it on all ${n}, and new ones`:n===1?"Use it on just this page":`Use it on these ${n} plans`}
+function samClose(){samBox.hidden=true;SAM=null}
+samBox.addEventListener("change",e=>{const t=e.target,flip=(k,v)=>v||k===pk?SAM.on.add(k):SAM.on.delete(k);if(t.dataset.pl)flip(t.dataset.pl,t.checked);else if(t.dataset.area)samBox.querySelectorAll(`[data-in="${t.dataset.area}"]`).forEach(i=>flip(i.dataset.pl,t.checked));samSync()});
+samBox.addEventListener("click",e=>{const b=e.target.closest("[data-sam]");if(!b||!SAM)return;const a=b.dataset.sam;
+ if(a==="x"){samClose();panelDraw()}else if(a==="all"){planKeys().forEach(k=>SAM.on.add(k));samSync()}else if(a==="none"){SAM.on=new Set([pk]);samSync()}
+ else{const {paths,on}=SAM,L=[...on].filter(k=>planKeys().includes(k));samClose();scopeTo(paths,L.length>=planKeys().length?"all":L.length===1?"page":L)}});
+{let d=null;samBox.addEventListener("pointerdown",e=>{if(!e.target.closest(".pe-ph2")||e.target.closest("button"))return;const b=samBox.getBoundingClientRect();d=[e.clientX-b.left,e.clientY-b.top];samBox.setPointerCapture(e.pointerId)});
+samBox.addEventListener("pointermove",e=>{if(d){samBox.style.left=clamp(e.clientX-d[0],4,innerWidth-80)+"px";samBox.style.top=clamp(e.clientY-d[1],4,innerHeight-60)+"px"}});samBox.addEventListener("pointerup",()=>d=null);samBox.addEventListener("pointercancel",()=>d=null)}
+window.addEventListener("hashchange",samClose);
+/* typing in a plan box also picks it, so its text size and colors can be changed */
+view.addEventListener("focusin",e=>{const n=ON&&isPlan(pk)&&e.target.closest&&e.target.closest(".pf>.pfin");if(n&&!(sel&&sel.node===n))select({kind:"el",node:n,path:pathOf(n)})});
 function panelDraw(){
+ if(!samBox.hidden){panel.hidden=true;return}
  if(!picBox.hidden){panel.hidden=true;return}
  if(!ON||!sel||!PP.open||sel.kind==="multi"){panel.hidden=true;return}
  panel.hidden=false;const b=panel.querySelector(".pe-pb");const it=sel.kind==="item"?itemOf(sel.id):null;
@@ -1136,9 +1222,10 @@ function panelDraw(){
   h+=`<h4>Color</h4>`+sw("c",it.c)+sl("lw","Thickness",1,60,1,it.lw||4)+sl("op","See-through",0.1,1,0.05,it.op!=null?it.op:1)+sl("r","Turn",-180,180,1,it.r||0,"°");
   h+=`<div class="pe-row">${btn("copy",null,"Duplicate",IC.copy)}${btn("fwd",null,"Forward",IC.fwd)}${btn("back",null,"Back",IC.back)}${btn("del",null,"Delete",IC.trash,null,"warn")}</div>`;
  }else if(sel.kind==="el"){
-  const d=(PX()||{el:{}}).el[sel.path]||{},tx=isTexty(sel.node);
+  const d=(PX()||{el:{}}).el[sel.path]||{},free=!!sel.node.closest(".pe-free"),tx=isTexty(sel.node)||isList(sel.node)||free;
+  if(isPlan(pk)&&!isM(sel.path))h+=scopeSection();
   title.textContent=sel.node===MAST?"Top header":tx?"Words on the page":svgColors(sel.node).length?"Drawing":"Part of the page";
-  if(tx)h+=`<div class="pe-row">${btn("type",null,"Type new words",IC.type)}</div>`;
+  if(tx&&!free&&!isList(sel.node))h+=`<div class="pe-row">${btn("type",null,"Type new words",IC.type)}</div>`;
   const drawingOnly=sel.node.matches("svg,.art,.burst,.die");
   if(!drawingOnly)h+=`<h4>${tx?"Text color":"Text color inside"}</h4>`+sw("c",d.c,true);
   h+=`<h4>Fill</h4>`+sw("f",d.f,true);
@@ -1162,6 +1249,7 @@ function panelDraw(){
 }
 function panelSync(){if(panel.hidden||!sel)return;const it=sel.kind==="item"&&itemOf(sel.id);if(!it)return;const z=panel.querySelector('[data-s="z"]');if(z){z.value=it.z||1;z.nextElementSibling.textContent=(Math.round((it.z||1)*100)/100)+"x"}}
 panel.addEventListener("click",e=>{
+ const sb=e.target.closest("[data-scope]");if(sb&&sel&&sel.kind==="el"){const v=sb.dataset.scope,s=setFor(sel.path);if(v==="some")samOpen([sel.path],scopeOf(sel.path)==="some"?E.pages[s].on:[]);else if(v!==scopeOf(sel.path))scopeTo([sel.path],v);return}
  const stp=e.target.closest("[data-step]");if(stp){const inp=panel.querySelector(`input[data-s="${stp.dataset.for}"]`);if(inp){const v=Math.min(+inp.max,Math.max(+inp.min,(+inp.value)+(+stp.dataset.step)*(+inp.step||1)));inp.value=v;inp.dispatchEvent(new Event("input",{bubbles:true}));inp.dispatchEvent(new Event("change",{bubbles:true}))}return}
  const pp=e.target.closest("[data-pp]");if(pp){if(pp.dataset.pp==="min"){PP.small=!PP.small}else{PP.open=false}lsSet(LS+"-panel",PP);panelDraw();return}
  const rt=e.target.closest("[data-rectog]");if(rt){lsSet(LS+"-recentOn",+rt.dataset.rectog);panelDraw();return}
@@ -1214,13 +1302,14 @@ bar.addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(!b)retu
  else if(a==="frame")addItem({k:"pic",w:300,h:220,img:null,z:1,px:0,py:0,fit:"fill",sh:"round",bw:0,bc:"#13201f"});
  else if(a==="text")openMenu(b,mi("h",IC.text,"Heading")+mi("s",IC.text,"Subheading")+mi("p",IC.text,"A little text")+mi("w",IC.pencil,"Handwriting")+mi("n",IC.frame,"Sticky note"));
  else if(a==="shape")openMenu(b,`<div class="pe-shp">${Object.keys(SH).map(k=>`<button type="button" data-m="sh-${k}" title="${SHN[k]}" aria-label="${SHN[k]}">${shapeIcon(k)}</button>`).join("")}</div>`);
- else if(a==="more")openMenu(b,mi("save",IC.down,"Save a backup copy")+mi("load",IC.up,"Load a backup copy")+mi("design",IC.pencil,"Design (colors, fonts)")+mi("settings",IC.more,"Settings (GitHub key, PIN)")+mi("showdel",IC.show,SHOWDEL?"Hide deleted parts again":"Show deleted parts")+mi("tip",IC.more,"Show the how-to tip")+mi("lock",IC.reset,"Lock this device")+mi("reset",IC.reset,"Reset this page"));
+ else if(a==="more")openMenu(b,mi("save",IC.down,"Save a backup copy")+mi("load",IC.up,"Load a backup copy")+mi("design",IC.pencil,"Design (colors, fonts)")+mi("settings",IC.more,"Settings (GitHub key, PIN)")+(isPlan(pk)?mi("tplan",IC.copy,"Use this page's look on other plans"):"")+mi("showdel",IC.show,SHOWDEL?"Hide deleted parts again":"Show deleted parts")+mi("tip",IC.more,"Show the how-to tip")+mi("lock",IC.reset,"Lock this device")+mi("reset",IC.reset,"Reset this page"));
  else if(a==="undo")undo();else if(a==="redo")redo();else if(a==="done")setOn(false);
 });
 menu.addEventListener("click",e=>{const qa=e.target.closest("[data-qal]");if(qa){closeMenus();quickAlign(qa.dataset.qal);return}const b=e.target.closest("[data-m]");if(!b)return;const m=b.dataset.m;closeMenus();
  if(m.startsWith("sh-"))addShape(m.slice(3));
  else if("hspwn".includes(m)&&m.length===1)addText(m);
  else if(m==="save")exportCopy();else if(m==="load")importIn.click();
+ else if(m==="tplan"){const L=new Set(Object.keys((E.pages[pk]||{}).el||{}).filter(x=>!/\|w$/.test(x)));for(const k in E.pages)if(isSet(k))for(const x in E.pages[k].el)if(setFor(x)===k)L.add(x);if(!L.size)say("Nothing on this page has a changed look yet. Change something first.");else samOpen([...L],[])}
  else if(m==="tip"){tip.classList.add("show")}
  else if(m==="pin"){PIN="";lsSet(LS+"-pin","");setOn(false);setOn(true)}
  else if(m==="design"){YE().design&&YE().design()}
@@ -1263,7 +1352,7 @@ pinBox.addEventListener("click",e=>{const b=e.target.closest("[data-pin]");if(!b
 pinBox.querySelector("input").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();tryPin()}});
 
 /* ---------- on / off ---------- */
-function setOn(v){if(v&&!ADM()){YE().askPin?YE().askPin(()=>setOn(true)):0;return}ON=!!v;if(!ON){grab.hidden=true;grabFor=null}lsSet(LS+"-on",ON);if(!ON){SHOWDEL=false;document.documentElement.classList.remove("pe-showdel")}document.documentElement.classList.toggle("pe-on",ON);if(!ON){TOOL="move";placeDraw();deselect();closeMenus();panel.hidden=true;pal.hidden=true;tip.classList.remove("show")}else{palDraw();if(!lsGet(LS+"-tip",0))tip.classList.add("show")}toggleBtn();drawSel();barState()}
+function setOn(v){if(v&&!ADM()){YE().askPin?YE().askPin(()=>setOn(true)):0;return}ON=!!v;if(!ON){grab.hidden=true;grabFor=null}lsSet(LS+"-on",ON);if(!ON){SHOWDEL=false;document.documentElement.classList.remove("pe-showdel")}document.documentElement.classList.toggle("pe-on",ON);if(!ON){samClose();TOOL="move";placeDraw();deselect();closeMenus();panel.hidden=true;pal.hidden=true;tip.classList.remove("show")}else{palDraw();if(!lsGet(LS+"-tip",0))tip.classList.add("show")}toggleBtn();drawSel();barState()}
 function toggleBtn(){const c=document.getElementById("crumbs");if(!c)return;let b=c.querySelector(".pe-toggle");if(!ADM()){if(b)b.remove();return}if(!b){b=document.createElement("button");b.type="button";b.className="pe-toggle";c.appendChild(b)}b.setAttribute("aria-pressed",ON);b.innerHTML=IC.pencil+(ON?"Editing":"Edit page")}
 document.addEventListener("click",e=>{const b=e.target.closest(".pe-toggle");if(b){e.preventDefault();setOn(!ON)}});
 new MutationObserver(()=>{const c=document.getElementById("crumbs");if(c&&!c.querySelector(".pe-toggle")&&ADM())toggleBtn()}).observe(document.getElementById("crumbs")||document.body,{childList:true});

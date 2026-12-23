@@ -16,4 +16,4 @@ Live at https://cap136.github.io/HiramFarmHub/. Starter drafts: check them again
 - `data/studio.js`, `studio.html`: which Visuals Studio copy the pictures and ready-made routines come from (VS02)
 - `lanyards.js`: staff cards
 - `apps-script/supplies/Code.gs`: the Supplies tab's own sheet. Set up Dec 16, 2026. The sheet is private, and its codes live in its Settings tab.
-- `data/site.js`, `data/pages.json`: edits made on the site
+- `data/site.js`, `data/pages.json`: edits made on the site. In pages.json, `_set-...` entries are looks shared by all or some activity plans

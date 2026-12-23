@@ -269,3 +269,17 @@ img.pe-elpic[data-pp="icon"]{display:inline-block;vertical-align:middle;margin:0
 /* moving the tabs in the top bar */
 .pe-on #crumbs button[data-go]:not([data-go=""]):not([data-go^=u1]):not([data-go^=u2]):not([data-go^=u3]):not([data-go^=u4]):not([data-go^=u5]):not([data-go^=u6]):not([data-go^=u7]):not([data-go^=u8]){cursor:grab;touch-action:none;outline:2px dashed #0b7ec7;outline-offset:1px}.pe-on #crumbs button.pe-tabdrag{cursor:grabbing;opacity:.75;box-shadow:0 8px 18px rgba(0,0,0,.35);transform:translateY(-2px)}
 .pe-tabname{font:900 17px Nunito,sans-serif;border:3px solid #0b7ec7;border-radius:12px;padding:6px 8px;min-height:44px;background:#fff;color:#13201f;max-width:90vw}
+
+/* activity plans: where a look is used */
+.pe-scope{display:grid;gap:6px;background:#eef7f0;color:#13201f;border:2px solid #13201f;border-radius:12px;padding:8px 10px}
+.pe-scope>b{font-size:14px}
+.pe-sambox .pe-samlist{display:grid;gap:10px}
+.pe-samlist fieldset{border:2px solid #13201f33;border-radius:10px;margin:0;padding:4px 8px;min-width:0}
+.pe-samlist label{display:flex;align-items:center;gap:8px;min-height:34px;font-weight:700;font-size:14px;cursor:pointer}
+.pe-samlist label.ar{font-weight:900;font-size:15px}
+.pe-samlist input{width:20px;height:20px;flex:none;accent-color:#0d8f8a}
+.pe-samgo{margin:8px 12px 12px;border:2px solid #13201f;border-radius:10px;background:#ffd60a;color:#13201f;font:900 15px Nunito,system-ui,sans-serif;min-height:44px;cursor:pointer}
+.pe-undochip button.alt{background:#fff}
+@media (max-width:480px){.pe-undochip{max-width:calc(100vw - 16px);width:max-content}}
+@media print{.pe-undochip{display:none!important}}
+.stdchips[style*="font-size"] .chip{font-size:inherit}

@@ -325,7 +325,7 @@ function helpPage(){crumbs();setCat(null);
  <p class="note">Pictures are from Microsoft's Fluent set (MIT license). Drafted by Caitlin Phillips, M.Ed., BCBA.</p></section>`}
 if(!store.get("seen",false)&&!location.hash)setTimeout(()=>$("#wel").classList.add("on"),300);
 /* lets edit.js (admin edit mode) reach the area looks and the current screen */
-window.YCH_APP={UT,EXTRA,PE,LN,PLN,TK,tagOpts,lines,get redraw(){return redraw}};
+window.YCH_APP={planTitle,themeName,UT,EXTRA,PE,LN,PLN,TK,tagOpts,lines,get redraw(){return redraw}};
 route();
 setTimeout(invLive,400);
 (function(){let was=EDITING();new MutationObserver(()=>{const now=EDITING();if(now!==was){was=now;if(!location.hash)crumbs();if(/^#(u\d+(-\w+)?|l\d+)$/.test(location.hash))route()}}).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
