@@ -129,8 +129,8 @@ function prepCSS(){
    const bw=st.borderWidth;if(bw&&/^[2-9]px$/.test(bw))st.borderWidth=`calc(${bw} * var(--ych-b,1))`;
   }}
 }
-const FONTS=["Lilita One","Nunito","Atkinson Hyperlegible","Fredoka","Baloo 2","Poppins","Quicksand","Comic Neue","Patrick Hand","Lexend","Merriweather","Roboto"];
-const loaded=new Set(["Lilita One","Nunito","Atkinson Hyperlegible"]);
+const FONTS=["Lilita One","Nunito","Atkinson Hyperlegible","Fredoka","Baloo 2","Poppins","Quicksand","Comic Neue","Patrick Hand","Caitlin Handwriting","Lexend","Merriweather","Roboto"];
+const loaded=new Set(["Lilita One","Nunito","Atkinson Hyperlegible","Caitlin Handwriting"]);
 function loadFont(f){if(!f||loaded.has(f))return;loaded.add(f);const l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+encodeURIComponent(f).replace(/%20/g,"+")+":wght@400;700;900&display=swap";document.head.appendChild(l)}
 const COLORS=[["teal","Main color (top bar, buttons)","#2e6b3a"],["yel","Highlight color","#f6cf57"],["bg","Page background","#f7faf2"],["card","Card color","#ffffff"],["ink","Text color","#13201f"],["line","Outlines and shadows","#13201f"],["soft","Soft boxes (Start here)","#fff3cf"]];
 function applyDesign(){
@@ -501,3 +501,6 @@ function delPlan(n){if(!ADMIN||!S.plans||!S.plans[n])return;snap();delete S.plan
 window.YCH_EDIT={get site(){return S},setMeta,addPlan,delPlan,setLanyard,setVisuals,bindText,designColors,setDesignColor,token,isAdmin:()=>ADMIN,askPin:cb=>{AFTERPIN=cb||null;pinBox()},design:()=>designBox(),settings:()=>setBox(),lock};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 })();
+
+/* Caitlin Handwriting: her own font, in fonts/ */
+;(()=>{const s=document.currentScript,st=document.createElement("style");st.textContent='@font-face{font-family:"Caitlin Handwriting";font-display:swap;src:url("'+new URL("fonts/caitlin-handwriting.woff2",(s&&s.src)||location.href).href+'") format("woff2")}';document.head.appendChild(st)})();
