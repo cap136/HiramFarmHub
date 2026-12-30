@@ -295,3 +295,5 @@ img.pe-elpic[data-pp="icon"]{display:inline-block;vertical-align:middle;margin:0
 .pe-tabghost{position:fixed;z-index:2147483001;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 10px;border:3px solid #13201f;border-radius:10px;pointer-events:none;box-shadow:0 12px 24px #0006;scale:1.04;cursor:grabbing}
 @media(max-width:560px){.pe-on #crumbs{grid-template-columns:1fr 1fr;gap:10px;padding:12px}.pe-on #crumbs :is(.reqb,.reqb2){padding-left:36px}}
 @media print{.pe-tabghost{display:none}}
+/* wide screens: the tabs use the whole page, not just the middle column */
+@media(min-width:1280px){#crumbs{width:min(100vw - 60px,1700px);left:50%;translate:-50% 0}}
