@@ -13,6 +13,7 @@ Live at https://cap136.github.io/HiramFarmHub/. Starter drafts: check them again
 - `data/day.js`, `data/requirements.js`, `data/training.js`, `data/reference.js`: the other tabs
 - `tasks.js`: the Task analysis tab (jobs broken into steps, and routines). Saved to the Routines tab of the supplies sheet
 - `land.js`, `data/crops.js`: the Land planning tab (maps to scale, crops, builds, dates) and its crop list. Saved to the Routines tab of the supplies sheet with kind "land"
+- `leads.js`: the Lead hubs tab, lead sign-in and the owner's Roles screen (`#roles`). Titles, areas, PINs, jobs and lead changes live in the supplies sheet (tabs Leads, Hub pages, Hub changes, Hub posts) and are laid over the site's own files. Never put a PIN or a person's name in this repo
 - `data/studio.js`, `studio.html`: which Visuals Studio copy the pictures and ready-made routines come from (VS02)
 - `lanyards.js`: staff cards
 - `apps-script/supplies/Code.gs`: the Supplies tab's own sheet. Set up Dec 16, 2026. The sheet is private, and its codes live in its Settings tab.

@@ -203,9 +203,13 @@ const DEF={
  "sites": []
 };
 const clone=o=>JSON.parse(JSON.stringify(o));
-function data(){const L=SITE().lanyard;if(!L||!L.tpl)return clone(DEF);const d=clone(L);d.sites=d.sites||[];/* add any new default cards */DEF.tpl.forEach(c=>{if(!d.tpl.find(x=>x.id===c.id))d.tpl.push(clone(c))});return d}
-function save(d,msg){if(!(window.YCH_EDIT&&window.YCH_EDIT.setLanyard)){toast("Turn on edit mode (Admin) to save.");return false}window.YCH_EDIT.setLanyard(d);if(msg)toast(msg);return true}
-let TMP_EMERG=null,SEL=lget("lansite",""),SCOPE=lget("lanscope","one"),T=null;
+const LEAD=()=>window.YCH_LEADS&&window.YCH_LEADS.on()?window.YCH_LEADS:null;
+function data(){const L=SITE().lanyard;const d=clone(L&&L.tpl?L:Object.assign({},DEF,L||{}));d.sites=d.sites||[];
+ /* a lead's own areas are always there to fill in */
+ if(LEAD()&&LEAD().me.can.includes("pages"))LEAD().me.areas.forEach(n=>{const a=LEAD().AREAS[n-1];if(!d.sites.some(x=>x.name===a))d.sites.push({id:"a"+n,name:a,vals:{farm:{Area:a}},sched:[],over:{},off:[],emerg:"hand"})});
+ /* add any new default cards */DEF.tpl.forEach(c=>{if(!d.tpl.find(x=>x.id===c.id))d.tpl.push(clone(c))});return d}
+function save(d,msg){if(!(window.YCH_EDIT&&window.YCH_EDIT.setLanyard)){toast("Turn on edit mode (Admin) to save.");return false}/* cards that still match the starter set aren't saved, so they don't count as a change */if(LEAD())d.sites=d.sites.filter(x=>!/^a\d$/.test(x.id)||((SITE().lanyard||{}).sites||[]).some(y=>y.id===x.id)||JSON.stringify(x)!==JSON.stringify({id:x.id,name:x.name,vals:{farm:{Area:x.name}},sched:[],over:{},off:[],emerg:"hand"}));["tpl","squares"].forEach(k=>{if(!(SITE().lanyard||{})[k]&&JSON.stringify(d[k])===JSON.stringify(DEF[k]))delete d[k]});window.YCH_EDIT.setLanyard(d);if(msg)toast(msg);return true}
+let PICKED=0,TMP_EMERG=null,SEL=lget("lansite",""),SCOPE=lget("lanscope","one"),T=null;
 function toast(m){let t=document.getElementById("lan-toast");if(!t){t=document.createElement("div");t.id="lan-toast";t.className="lan-toast";document.body.appendChild(t)}t.textContent=m;t.classList.add("on");clearTimeout(T);T=setTimeout(()=>t.classList.remove("on"),2600)}
 const siteOf=(d,id)=>d.sites.find(s=>s.id===id)||null;
 function cardFor(d,c,s){if(!s||!s.over||!s.over[c.id])return c;return Object.assign({},c,s.over[c.id],{_own:true})}
@@ -230,7 +234,7 @@ function sheets(d,s,ed){const all=cardsFor(d,s),pages=[];const gen=all.filter(c=
 
 /* ---------- the page ---------- */
 function page(V){
- const d=data();if(SEL&&!siteOf(d,SEL))SEL="";const s=siteOf(d,SEL),ed=EDITING();
+ const d=data();{const a=lget("lansite-area","")||(LEAD()&&!PICKED&&LEAD().AREAS[LEAD().me.areas[0]-1])||"",x=a&&d.sites.find(y=>y.name===a);if(x)SEL=x.id;if(lget("lansite-area",""))lset("lansite-area","");PICKED=1}if(SEL&&!siteOf(d,SEL))SEL="";const s=siteOf(d,SEL),ed=EDITING();
  const opts=`<option value="">All areas (template)</option>`+d.sites.map(x=>`<option value="${x.id}"${x.id===SEL?" selected":""}>${esc(x.name)}</option>`).join("");
  const emerg=TMP_EMERG||(s?s.emerg:d.emerg)||"hand";
  V.innerHTML=`<section class="ucover" style="background:var(--soft,#e6f3fb)"><div class="unum long">Lanyard cards</div><h2>Cards staff can carry</h2><p>The same cards for everyone, plus a few to fill in for each area. Print, cut them out and add them to lanyards.</p></section>
@@ -240,9 +244,9 @@ function page(V){
    <div class="lan-actions"><button type="button" class="btn" data-lan="print">Print these cards</button></div></div>
   <p class="note">The Emergency card is never saved on the site. It always prints with blank lines so staff fill it in on site.${s?"":" Pick an area to see and fill in its own cards."}</p>
   ${ed?`<div class="lan-edit"><div><b>When I change a card, change it for</b><div class="row">${s?[["one","This area only"],["all","All areas"]].map(([k,l])=>`<button type="button" class="btn ${SCOPE===k?"":"ghost"}" data-lan="scope" data-v="${k}" aria-pressed="${SCOPE===k}">${l}</button>`).join(""):`<span class="chip">All areas (you are editing the template)</span>`}</div></div>
-   ${s?`<div><b>This area</b><div class="row"><span class="lan-name" contenteditable="true" data-lan-name="1">${esc(s.name)}</span><button type="button" class="btn ghost" data-lan="del">${DELQ===s.id?"Tap again to delete":"Delete area"}</button></div>
+   ${s?`<div><b>This area</b><div class="row">${LEAD()?`<span class="chip">${esc(s.name)}</span>`:`<span class="lan-name" contenteditable="true" data-lan-name="1">${esc(s.name)}</span><button type="button" class="btn ghost" data-lan="del">${DELQ===s.id?"Tap again to delete":"Delete area"}</button>`}</div>
     <div class="row lan-offs">${d.tpl.filter(c=>!c.safety).map(c=>{const on=!(s.off||[]).includes(c.id);return `<button type="button" class="btn ${on?"":"ghost"}" data-lan="card" data-v="${c.id}" aria-pressed="${on}">${on?"Printing":"Not printing"}: ${esc(cardFor(d,c,s).t)}</button>`}).join("")}</div></div>`:""}
-   <div><b>Add an area</b><div class="row"><input class="lan-in" data-lan-new placeholder="Area name, like Garden"><button type="button" class="btn" data-lan="add">Add</button></div></div>
+   ${LEAD()?"":`<div><b>Add an area</b><div class="row"><input class="lan-in" data-lan-new placeholder="Area name, like Garden"><button type="button" class="btn" data-lan="add">Add</button></div></div>`}
    <p class="note">Tap any words on a card to change them, then tap off to save. On list cards, each line is one bullet.${s?" Fill-in answers and the schedule always save for this area only.":""}</p></div>`:`<p class="note">To change cards or fill in an area, turn on edit mode (Admin).</p>`}
  </section>
  ${HOWTO}
@@ -314,7 +318,7 @@ const HOWTO=`<section class="card lan-how noprint"><h3 class="lsec">How to print
  ["Ring",'<circle cx="50" cy="22" r="13" fill="none" stroke="#9aa5a4" stroke-width="5"/><rect x="26" y="34" width="48" height="52" fill="#ffd23f" stroke="#13201f" stroke-width="4"/><rect x="30" y="30" width="48" height="52" fill="#fff" stroke="#13201f" stroke-width="4"/><path d="M38 48h32M38 58h32M38 68h22" stroke="#13201f" stroke-width="3"/>',"Put the cards in order on a 1-inch binder ring and clip it to the lanyard."]
 ].map(([t,svg,d],i)=>`<div class="lan-step"><svg viewBox="0 0 100 96" aria-hidden="true">${svg}</svg><b>${i+1}. ${t}</b><p>${d}</p></div>`).join("")}</div><p class="note">Fill in the Emergency card by hand before laminating, or use a dry-erase marker after.</p></section>`;
 function fitAll(V){try{(new Function(FITJS+";lanFit(arguments[0])"))(V)}catch(e){}}
-window.YCH_LAN={page,redraw};
+window.YCH_LAN={page,redraw,def:DEF};
 {const st=document.createElement("style");st.textContent=PRINTCSS.replace(/@page\{[^}]*\}body\{[^}]*\}/,"").replace(/(^|\})\s*([^{}]+)\{/g,(m,a,sel)=>a+sel.split(",").map(x=>".lan-sheets "+x.trim()).join(",")+"{")+`.lan-sheets{overflow-x:auto;padding:6px 0 30px}.lan-sheets .lan-page{background:#fff;margin:0 auto 24px;box-shadow:0 4px 18px #0002;font-family:Nunito,Arial,sans-serif;color:#13201f}.lan-sheets [contenteditable]{outline:2px dashed #ff4fa366;outline-offset:2px;border-radius:3px;cursor:text}.lan-sheets [contenteditable]:focus{outline:3px solid #ffd60a}.lan-sheets .lan-val.blank[contenteditable]:empty:before{content:"tap to fill";opacity:.35;font-weight:600}.lan-mini{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font:800 11px Nunito,sans-serif;border:2px solid #13201f;border-radius:8px;background:#fff7c2;padding:3px 8px;cursor:pointer}.lan-sheets .lan-card{position:relative}.lan-how .lan-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.lan-step{border:2px solid #13201f;border-radius:14px;padding:10px;background:#fff;text-align:center}.lan-step svg{width:80px;height:78px}.lan-step b{display:block;font-size:16px}.lan-step p{margin:4px 0 0;font-weight:700;font-size:13px;line-height:1.35}.lan-sheets .lan-safe{background:repeating-linear-gradient(45deg,#fff 0 12px,#fff8e6 12px 24px)}`;document.head.appendChild(st)}
 let was=EDITING();new MutationObserver(()=>{const n=EDITING();if(n!==was){was=n;redraw()}}).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
 })();

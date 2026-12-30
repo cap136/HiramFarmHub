@@ -16,8 +16,11 @@ const blank=()=>({v:1,t:0,text:{},hide:[],order:{},design:{},unitBg:{},pinH:"",s
 const norm=o=>Object.assign(blank(),clone(o||{}));
 const PUB=norm(window.YCH_SITE);
 const DRAFT=lget("siteDraft",null);
-let S=(DRAFT&&(DRAFT.t||0)>=(PUB.t||0))?norm(DRAFT):PUB;
-let ADMIN=!!lget("admin",false)&&!!S.pinH, EDIT=false, hist=[], pubTimer=null, status="", applying=false;
+/* a signed-in lead (leads.js) starts from the live site, never from this device's own draft */
+const LD=window.YCH_LEADS||null,LEAD=()=>!!(LD&&LD.on());
+let S=(!LEAD()&&DRAFT&&(DRAFT.t||0)>=(PUB.t||0))?norm(DRAFT):PUB;
+if(LD)LD.mergeSite(S);
+let ADMIN=LEAD()||!!lget("admin",false)&&!!S.pinH, EDIT=false, hist=[], pubTimer=null, status="", applying=false;
 const APP=()=>window.YCH_APP||{};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const $=s=>document.querySelector(s);
@@ -204,16 +207,17 @@ let raf=0;const obs=new MutationObserver(()=>{if(applying)return;cancelAnimation
 
 /* ---------- saving ---------- */
 function commit(redraw){
- S.t=Date.now();lset("siteDraft",S);
+ S.t=Date.now();if(LD)LD.saveSite(S);if(!LEAD())lset("siteDraft",LD?LD.stripSite(S):S);
  if(redraw)rerender();else applyPage();
+ if(LEAD()){drawBar();return}
  setStatus("dev");clearTimeout(pubTimer);if(token())pubTimer=setTimeout(publish,2500);
  drawBar();
 }
 function snap(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()}
 function undo(){if(!hist.length)return;S=norm(JSON.parse(hist.pop()));applyDesign();commit(true)}
 function rerender(){applyData();const y=scrollY;if(/^#(me|directors|dir-)/.test(location.hash)&&window.YCH_DIR){window.YCH_DIR.refresh();applyPage();return}try{const rd=APP().redraw||route;rd()}catch(e){try{route()}catch(_){}}scrollTo(0,y);applyPage()}
-function token(){return lget("ghToken","")||(()=>{try{const v=localStorage.getItem("m4u-ghToken");return v?JSON.parse(v):""}catch(e){return ""}})()}
-function siteFile(){return "/* Hiram Farm Hub site edits (made in Admin > Edit). Safe to delete to go back to the original. */\nwindow.YCH_SITE = "+JSON.stringify(S,null,1)+";\n"}
+function token(){if(LEAD())return "";return lget("ghToken","")||(()=>{try{const v=localStorage.getItem("m4u-ghToken");return v?JSON.parse(v):""}catch(e){return ""}})()}
+function siteFile(){return "/* Hiram Farm Hub site edits (made in Admin > Edit). Safe to delete to go back to the original. */\nwindow.YCH_SITE = "+JSON.stringify(LD?LD.stripSite(S):S,null,1)+";\n"}
 async function publish(){
  const tok=token();if(!tok){setStatus("dev");return}
  setStatus("pub");
@@ -287,11 +291,12 @@ function pinBox(){
  body.innerHTML=`<p>${first?"Make a PIN for editing this site. You'll use it on each device you edit from.":"Type your PIN to edit this site."}</p>
  <input class="ych-in" id="ych-pinin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN (4 or more numbers or letters)">
  ${first?'<input class="ych-in" id="ych-pin2" type="password" inputmode="numeric" autocomplete="off" placeholder="Type it again" style="margin-top:6px">':""}
- <div class="ych-row"><button class="ych-b main" id="ych-pingo">${first?"Make PIN and start editing":"Start editing"}</button></div><p id="ych-pinmsg" style="color:#c0392b"></p>`;
+ <div class="ych-row"><button class="ych-b main" id="ych-pingo">${first?"Make PIN and start editing":"Start editing"}</button></div>${LD&&LD.any()?`<p><button type="button" class="ych-b" id="ych-lead">I'm a lead. Sign in with my PIN</button></p>`:""}<p id="ych-pinmsg" style="color:#c0392b"></p>`;
  const go=async()=>{const a=$("#ych-pinin").value.trim(),m=$("#ych-pinmsg");
   if(a.length<4){m.textContent="Use at least 4 numbers or letters.";return}
   if(first){if(a!==$("#ych-pin2").value.trim()){m.textContent="Those don't match. Try again.";return}snap();S.pinH=await hash(a);ADMIN=true;lset("admin",true);b.remove();commit();startEdit();return}
   if(await hash(a)===S.pinH){ADMIN=true;lset("admin",true);b.remove();startEdit()}else m.textContent="That PIN isn't right."};
+ {const x=$("#ych-lead");if(x)x.onclick=()=>{closePanel();LD.signIn()}}
  $("#ych-pingo").onclick=go;body.querySelectorAll("input").forEach(i=>i.onkeydown=e=>{if(e.key==="Enter")go()});
  setTimeout(()=>$("#ych-pinin").focus(),30);
 }
@@ -363,9 +368,10 @@ function designBox(){
 
 /* ---------- settings box ---------- */
 function setBox(){
+ if(LEAD()){LD.myChanges();return}
  const body=panel("settings","Settings");const b={remove:closePanel};
  const own=lget("ghToken",""),borrowed=!own&&token();
- body.innerHTML=`<div class="ych-h4">Save to the live site</div><div id="ych-statlong" class="ych-stat"></div>
+ body.innerHTML=`<div class="ych-h4">Lead hubs</div><p>Pick who leads each area, make their PINs, and OK their changes.</p><div class="ych-row"><button class="ych-b main" id="ych-roles">Open Roles</button></div><div class="ych-h4">Save to the live site</div><div id="ych-statlong" class="ych-stat"></div>
  <p>${own?"Your GitHub key is saved on this device.":borrowed?"Using the GitHub key you saved for made4u. If saving fails, add a key here that includes "+esc(REPO)+".":"Without a key, edits stay on this device only."} A key works for this device. Make one here: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">https://github.com/settings/personal-access-tokens/new</a> and give it <b>Contents: Read and write</b> for the <b>${esc(REPO)}</b> repo.</p>
  <input class="ych-in" id="ych-tok" type="password" autocomplete="off" placeholder="${own?"Key saved. Paste a new one to replace it":"Paste your GitHub key"}">
  <div class="ych-row"><button class="ych-b main" id="ych-toksave">Save key and publish</button>${own?'<button class="ych-b" id="ych-tokdel">Remove key from this device</button>':""}</div>
@@ -378,6 +384,7 @@ function setBox(){
  <div class="ych-row"><button class="ych-b warn" id="ych-wipe">Undo every edit</button></div><div id="ych-wipe2"></div>`;
  setStatus(status||"dev",statusMsg);
  $("#ych-toksave").onclick=()=>{const v=$("#ych-tok").value.trim();if(v)lset("ghToken",v);publish();setBox()};
+ $("#ych-roles").onclick=()=>{if(window.PageEditor)window.PageEditor.setOn(false);closeTool();location.hash="roles"};
  const del=$("#ych-tokdel");if(del)del.onclick=()=>{try{localStorage.removeItem(LSK("ghToken"))}catch(e){}setBox();setStatus("dev")};
  body.querySelectorAll("[data-pill]").forEach(x=>x.onclick=()=>{snap();S.showPill=x.dataset.pill==="1";commit();setBox()});
  $("#ych-newpin").onclick=()=>{snap();S.pinH="";b.remove();pinBox()};
@@ -496,9 +503,11 @@ function bindText(bind,val){if(!ADMIN)return;const [kind,n,key]=String(bind).spl
  commit(true)}
 function setLanyard(o){if(!ADMIN)return;snap();S.lanyard=o;commit(false)}
 function setVisuals(o){if(!ADMIN)return;snap();S.visuals=o;commit(false)}
-function addPlan(o){if(!ADMIN)return 0;snap();S.plans=S.plans||{};let n=1000;while(S.plans[n])n++;const c={};Object.keys(o||{}).forEach(k=>{if(o[k])c[k]=o[k]});c.cat=String((o||{}).cat||"");S.plans[n]=c;commit(false);return n}
+function addPlan(o){if(!ADMIN)return 0;snap();S.plans=S.plans||{};let n=LEAD()?100000+Math.floor(Math.random()*899999):1000;while(S.plans[n])n++;const c={};Object.keys(o||{}).forEach(k=>{if(o[k])c[k]=o[k]});c.cat=String((o||{}).cat||"");S.plans[n]=c;commit(false);return n}
 function delPlan(n){if(!ADMIN||!S.plans||!S.plans[n])return;snap();delete S.plans[n];commit(false)}
-window.YCH_EDIT={get site(){return S},setMeta,addPlan,delPlan,setLanyard,setVisuals,bindText,designColors,setDesignColor,token,isAdmin:()=>ADMIN,askPin:cb=>{AFTERPIN=cb||null;pinBox()},design:()=>designBox(),settings:()=>setBox(),lock};
+window.YCH_EDIT={get site(){return S},setMeta,addPlan,delPlan,setLanyard,setVisuals,bindText,designColors,setDesignColor,token,isAdmin:()=>ADMIN,askPin:cb=>{AFTERPIN=cb||null;pinBox()},design:()=>designBox(),settings:()=>setBox(),lock,
+ /* the changes from the lead hubs sheet are different now: take the old ones off and lay the new ones on */
+ remerge(){if(!LD)return;LD.unmergeSite(S);LD.mergeSite(S);hist=[];applyDesign();rerender()}};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 })();
 

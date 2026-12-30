@@ -11,7 +11,8 @@
 "use strict";
 const view=document.getElementById("view");if(!view)return;
 const LSP="hfh";
-const LS=LSP+"-pe",DB=LSP+"-pe";
+const LD=window.YCH_LEADS||null,LEAD=!!(LD&&LD.on());/* leads.js: a signed-in lead keeps a separate copy on this device */
+const LS=LSP+"-pe"+(LEAD?"-lead":""),DB=LSP+"-pe";
 const API="";  /* no Google Sheet here: saving goes to GitHub (see "GitHub saving" below) */
 const OWNER=(location.hostname.split(".")[0]||"cap136"),REPO=(location.pathname.split("/")[1]||"HiramFarmHub");
 const YE=()=>window.YCH_EDIT||{};
@@ -26,6 +27,10 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}ca
 
 /* ---------- saved data ---------- */
 let E=lsGet(LS,{v:1,pages:{}});if(!E.pages)E={v:1,pages:{}};
+if(LD)LD.mergePages(E.pages);
+/* what is kept here and on GitHub never includes the changes that live in the lead hubs sheet */
+function bare(){return LD?LD.stripPages(E.pages):E.pages}
+function keep(){return lsSet(LS,Object.assign({},E,{pages:bare()}))}
 let ON=lsGet(LS+"-on",false);
 let pk=pageKey();
 function pageKey(){return (location.hash||"").slice(1)||"home"}
@@ -109,7 +114,7 @@ function moveEdits(old,key){
  const p=E.pages[pk];if(!p)return;const to=x=>x===old||x.startsWith(old+".")?key+x.slice(old.length):x;let n=0;
  for(const x of Object.keys(p.el||{}))if(to(x)!==x){const sp=SP(true),y=to(x);sp.el[y]=Object.assign({},p.el[x],sp.el[y]);delete p.el[x];n++}
  for(const x of Object.keys(p.ord||{})){const v=p.ord[x].map(to);if(to(x)!==x){const sp=SP(true);sp.ord[to(x)]=sp.ord[to(x)]||v;delete p.ord[x];n++}else if(v.some((y,i)=>y!==p.ord[x][i])){p.ord[x]=v;n++}}
- if(n){MIG.add(pk);if(DIRTY.has(pk)){DIRTY.add(SITE);lsSet(LS+"-dirty",[...DIRTY]);lsSet(LS,E)}}
+ if(n){MIG.add(pk);if(DIRTY.has(pk)){DIRTY.add(SITE);lsSet(LS+"-dirty",[...DIRTY]);keep()}}
 }
 /* a renamed section band renames its button in the top bar */
 let TD=null,TDX=0;
@@ -154,7 +159,7 @@ function tidy(){for(const k in E.pages){if(/^vis-/.test(k))continue;const p=E.pa
 let savedT;
 function say(m){const s=document.querySelector(".pe-bar .saved");if(!s)return;s.textContent=m;s.classList.add("show");clearTimeout(savedT);savedT=setTimeout(()=>s.classList.remove("show"),3500)}
 let lastSite=null;
-function save(keys){own();tidy();keys=(keys||[pk]).slice();if(MIG.size){keys.push(SITE,...MIG);MIG.clear()}applyShared();const sj=JSON.stringify(E.pages[SITE]||null);if(lastSite!==null&&sj!==lastSite)keys.push(SITE);lastSite=sj;keys.push(...famKeys());const ok=lsSet(LS,E);keys.forEach(k=>DIRTY.add(k));lsSet(LS+"-dirty",[...DIRTY]);
+function save(keys){own();tidy();keys=(keys||[pk]).slice();if(MIG.size){keys.push(SITE,...MIG);MIG.clear()}applyShared();const sj=JSON.stringify(E.pages[SITE]||null);if(lastSite!==null&&sj!==lastSite)keys.push(SITE);lastSite=sj;keys.push(...famKeys());if(LD)LD.savePages(E.pages,IMG);const ok=keep();if(LEAD)return;keys.forEach(k=>DIRTY.add(k));lsSet(LS+"-dirty",[...DIRTY]);
  if(tok()){say("Saving...");clearTimeout(pushT);pushT=setTimeout(push,1500)}else say(ok?"Saved on this device. Add your GitHub key (More > Settings) so everyone sees it":"Not saved: this device is full")}
 
 /* ---------- the Google Sheet ---------- */
@@ -172,7 +177,7 @@ async function push(keep){
   for(const id of PICQ.slice()){const d=IMG[id];if(!d||!/^data:/.test(d)){PICQ=PICQ.filter(x=>x!==id);continue}
    const m=d.match(/^data:image\/(\w+);base64,(.*)$/);if(!m){PICQ=PICQ.filter(x=>x!==id);continue}
    const path=`data/pics/${id}.${m[1]==="jpeg"?"jpg":m[1]}`;await ghPut(path,m[2],"Page editor: add picture");REMOTE[id]=path;PICQ=PICQ.filter(x=>x!==id);lsSet(LS+"-picq",PICQ)}
-  if(DIRTY.size){const snapPages=JSON.stringify(E.pages);DIRTY.clear();lsSet(LS+"-dirty",[]);
+  if(DIRTY.size){const snapPages=JSON.stringify(bare());DIRTY.clear();lsSet(LS+"-dirty",[]);
    await ghPut("data/pages.json",b64u(JSON.stringify({v:1,t:Date.now(),pages:JSON.parse(snapPages),pics:REMOTE},null,1)),"Page editor: update page edits")}
   say("Live for everyone (other devices update in a few minutes)");
  }catch(e){DIRTY.add(pk);lsSet(LS+"-dirty",[...DIRTY]);say("Saved on this device. "+(e.message||"Can't reach GitHub; will try again."));clearTimeout(pushT);pushT=setTimeout(push,15000)}
@@ -182,16 +187,16 @@ const REMOTE={};
 async function pull(){
  try{const r=await fetch("data/pages.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return false;const j=await r.json();
   Object.assign(REMOTE,j.pics||{});for(const id in REMOTE)if(!IMG[id]||!/^data:/.test(IMG[id]))IMG[id]=REMOTE[id];
-  const before=JSON.stringify(E.pages);const local=E.pages;E.pages=j.pages||{};
+  const before=JSON.stringify(E.pages);const local=bare();E.pages=j.pages||{};
   for(const k of DIRTY)if(local[k])E.pages[k]=local[k];else delete E.pages[k]; /* changes not sent yet win */
-  lastF=fam();lsSet(LS,E);return before!==JSON.stringify(E.pages);
+  if(LD)LD.mergePages(E.pages);lastF=fam();keep();return before!==JSON.stringify(E.pages);
  }catch(e){return false}
 }
 window.addEventListener("pagehide",()=>{if(DIRTY.size&&tok())push(true)});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){if(DIRTY.size&&tok())push(true)}else if(!typing&&!g){pull().then(ch=>{if(ch){deselect();rerender()}})}});
 
 /* pictures live in IndexedDB (they're too big for normal browser storage) */
-const IMG=Object.assign({},SEEDS.pics);
+const IMG=Object.assign({},SEEDS.pics,LD?LD.pics():{});
 const dbp=new Promise(res=>{try{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore("img");r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
 async function putImg(id,data,noSend){IMG[id]=data;if(!noSend&&!PICQ.includes(id)){PICQ.push(id);lsSet(LS+"-picq",PICQ)}const db=await dbp;if(!db)return false;return new Promise(res=>{try{const t=db.transaction("img","readwrite");t.objectStore("img").put(data,id);t.oncomplete=()=>res(true);t.onerror=()=>res(false)}catch(e){res(false)}})}
 async function loadAllImg(){const db=await dbp;if(!db)return;await new Promise(res=>{try{const t=db.transaction("img","readonly"),s=t.objectStore("img"),r=s.openCursor();r.onsuccess=()=>{const c=r.result;if(c){IMG[c.key]=c.value;c.continue()}else res()};r.onerror=()=>res()}catch(e){res()}})}
@@ -1363,7 +1368,8 @@ document.documentElement.classList.toggle("pe-on",ON);
 toggleBtn();apply();barState();if(ON)palDraw();lastSite=JSON.stringify(E.pages[SITE]||null);if(ON&&!lsGet(LS+"-tip",0))tip.classList.add("show");
 loadAllImg().then(()=>apply()).then(()=>pull()).then(ch=>{if(ch)rerender();document.dispatchEvent(new Event("pe-ready"));if(tok()&&(DIRTY.size||PICQ.length))push()});
 if(ON&&!ADM()){ON=false;lsSet(LS+"-on",false);document.documentElement.classList.remove("pe-on");toggleBtn()}
-window.PageEditor={apply,setOn,toggleBtn,get on(){return ON},data:()=>E,
+window.PageEditor={remerge(){if(!LD)return;LD.unmergePages(E.pages);const p=LD.pics();for(const id in p)if(!/^data:/.test(IMG[id]||""))IMG[id]=p[id];LD.mergePages(E.pages);lastF=fam();lastSite=JSON.stringify(E.pages[SITE]||null);deselect();try{resetMast()}catch(e){}rerender()},
+ apply,setOn,toggleBtn,get on(){return ON},data:()=>E,
  /* a still picture of any page's added pieces, w pixels wide (Visuals thumbnails and printing) */
  renderPage(k,w){const d=document.createElement("div"),p=E.pages[k]||seedOf(k),o=pu;pu=w/1000;try{((p&&p.items)||[]).forEach(it=>d.appendChild(itemNode(JSON.parse(JSON.stringify(it)))))}finally{pu=o}return d},
  getPage(k){return JSON.parse(JSON.stringify(E.pages[k]||seedOf(k)||{el:{},ord:{},items:[]}))},setPage(k,p){E.pages[k]=p;save([k])},
