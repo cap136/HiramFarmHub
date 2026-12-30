@@ -19,7 +19,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 .wrap{max-width:1280px;margin:0 auto;padding:0 clamp(16px,3vw,40px) 40px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="pe-editor.css?v=16">
+<link rel="stylesheet" href="pe-editor.css?v=17">
 </head>
 <body>
 <style>
@@ -199,7 +199,10 @@ a.say,a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .acard{background:var(--card);color:var(--ink);border:3px solid var(--line);border-left-width:12px!important;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;box-shadow:4px 4px 0 var(--line);transition:transform .12s}
 .acard:hover{transform:translate(-2px,-2px)}.acard .n{font-size:16px;color:var(--mute)}.acard .meta{margin-top:auto;padding-top:8px}
 .pf-safety{background:#fff0df;border-radius:12px;padding:10px 12px;color:#13201f}.pbox .pgrid{gap:18px 22px}.pf li{margin:4px 0}
+.crumbs .hubtab{background:var(--ht);color:#13201f;border-color:#13201f}.crumbs .adminb{background:#13201f;color:#fff}
 .crumbs [aria-current=page]{background:var(--yel);color:#13201f;border-color:#13201f}
+.hubbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 10px;padding:10px 14px;border:3px solid #13201f;border-radius:14px;background:var(--ht);color:#13201f;font-weight:900}.hubbar[hidden]{display:none}.hubbar>b{font:400 22px/1.1 "Lilita One",Impact,sans-serif;margin-right:6px}
+.hubbar button{border:2px solid #13201f;background:#fff;color:#13201f;border-radius:10px;padding:6px 14px;min-height:44px;font-weight:900}.hubbar [aria-current=page]{background:var(--yel)}
 .pf b{font-weight:900;color:var(--cat,inherit);font-size:15px}.mbox{color:var(--ink)}
 /* tags: one soft color per kind, like Thrive Bank */
 .tgs{display:flex;flex-wrap:wrap;gap:5px}.acard .tgs{margin-top:8px}
@@ -232,6 +235,7 @@ a.hft:hover,a.hft:focus-visible{text-decoration:underline}
 </style>
 <main class="wrap">
 <nav class="crumbs noprint" id="crumbs" aria-label="Main"></nav>
+<nav class="hubbar noprint" id="hubbar" aria-label="This hub" hidden></nav>
 <div id="view"></div>
 <p class="foot pe-free">Draft by Caitlin Phillips, BCBA, for review. Hiram Farm's own policies and each person's plan come first. Please keep farmers' names and private details off this site.</p>
 <div class="modal" id="wel" role="dialog" aria-modal="true" aria-labelledby="welh"><div class="mbox"><h2 id="welh">Welcome to the Hiram Farm Hub</h2>
@@ -251,15 +255,15 @@ a.hft:hover,a.hft:focus-visible{text-decoration:underline}
 <script src="data/supplies.js"></script>
 <script src="data/studio.js"></script>
 <script src="visuals.js?v=2"></script>
-<script src="supplies.js?v=3"></script>
-<script src="tasks.js?v=3"></script>
+<script src="supplies.js?v=4"></script>
+<script src="tasks.js?v=4"></script>
 <script src="data/crops.js"></script>
 <script src="land.js"></script>
-<script src="leads.js?v=2"></script>
-<script src="app.js?v=7"></script>
+<script src="leads.js?v=3"></script>
+<script src="app.js?v=8"></script>
 <script src="data/site.js"></script>
 <script src="edit.js?v=2"></script>
-<script src="pe-editor.js?v=7"></script>
+<script src="pe-editor.js?v=8"></script>
 <script src="lanyards.js?v=2"></script>
 </body>
 </html>

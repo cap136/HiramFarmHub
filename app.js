@@ -18,10 +18,17 @@ const lines=v=>String(v||"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
 const link=h=>/^https/.test(h)?`href="${h}" target="_blank" rel="noopener"`:`href="#${h.replace(/^#/,"")}" data-go="${h.replace(/^#/,"")}"`;
 
 /* ---------- top bar, home ---------- */
-const TOP=[["find","Find"],["ta","Task analysis"],["lanyards","Lanyard cards"],["visuals","Visuals"],["supplies","Supplies"],["land","Land planning"],["day","Daily schedule"],["hubs","Lead hubs"],["req","Requirements"],["train","Training"],["ref","Reference"]];
-function crumbs(l,g){
- const u=l&&(l.u||l),h=(location.hash||"").slice(1);
- $("#crumbs").innerHTML=(!h&&!EDITING()?"":`<button data-go="" class="homeb"${h?"":' aria-current="page"'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>`)+(l&&l.u?`<button data-go="u${u.n}-plans">${esc(themeName(u))}</button>`:"")+TOP.map(([k,t],i)=>`<button class="${i?"reqb2":"reqb"}" data-go="${k}"${h===k||h.startsWith(k+"-")||(k==="visuals"&&h.startsWith("vis-"))?' aria-current="page"':""}>${t}</button>`).join("")+`<button class="helpb" data-go="help">Help</button>`}
+const TOP=[["find","Find"],["ta","Task analysis"],["lanyards","Lanyard cards"],["visuals","Visuals"],["supplies","Supplies"],["land","Land planning"],["day","Daily schedule"],["req","Requirements"],["train","Training"],["ref","Reference"]];
+/* The hubs come first, one tab each (leads.js). Land planning sits inside the hub that has the Garden; it only gets its own tab when no hub does.
+   Pages that belong to a hub (its areas, its activities, land plans) keep that hub's menu, #hubbar, under the tabs. "Lead hubs" is added by pe-editor.js, for the owner only. */
+let BARG=null;
+function crumbs(l,g){BARG=l;
+ const u=l&&(l.u||l),h=(location.hash||"").slice(1),LD=window.YCH_LEADS,HT=LD?LD.tabs():[],hc=LD?LD.ctx(h,u?u.n:/^land(-|$)/.test(h)?2:0):null,TABS=HT.map(x=>["hubs-"+x.id,esc(x.title),LD.tint(x)]).concat(TOP.filter(([k])=>k!=="land"||!HT.some(x=>x.areas.includes(2))));
+ $("#crumbs").innerHTML=(!h&&!EDITING()?"":`<button data-go="" class="homeb"${h?"":' aria-current="page"'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>`)+(l&&l.u&&!hc?`<button data-go="u${u.n}-plans">${esc(themeName(u))}</button>`:"")+TABS.map(([k,t,c],i)=>`<button class="${i?"reqb2":"reqb"}${c?" hubtab":""}"${c?` style="--ht:${esc(c)}"`:""} data-go="${k}"${(hc&&k==="hubs-"+hc.id)||h===k||h.startsWith(k+"-")||(k==="visuals"&&h.startsWith("vis-"))?' aria-current="page"':""}>${t}</button>`).join("")+`<button class="helpb" data-go="help">Help</button>`;
+ const b=$("#hubbar");b.hidden=!hc;if(!hc){b.innerHTML="";return}b.style.setProperty("--ht",LD.tint(hc));
+ b.innerHTML=`<b>${esc(hc.title)}</b>`+[["hubs-"+hc.id,"Overview",h==="hubs-"+hc.id]].concat(hc.areas.map(n=>{const a=PE.find(x=>x.n===n);return ["u"+n+"-plans",esc(themeName(a)),!!u&&u.n===n]}),hc.areas.includes(2)?[["land",`<span data-tn="land">Land planning</span>`,/^land(-|$)/.test(h)]]:[]).map(([k,t,on])=>`<button type="button" data-go="${k}"${on?' aria-current="page"':""}>${t}</button>`).join("")}
+/* draw the tabs again when a hub is added, renamed or given other areas (not in the middle of a drag) */
+function bar(){if($("#crumbs").matches(".pe-tabbing")||$("#crumbs input")){setTimeout(bar,600);return}crumbs(BARG)}
 function startHere(){if(store.get("hidestart",false))return `<p class="noprint" style="margin:10px 0 0"><button class="starthide" data-act="showstart">Show "Start here"</button></p>`;
  return `<section class="start noprint" aria-label="Start here"><h2>Start here</h2><p>What do you need today?</p>
  <div class="sgrid">
@@ -219,7 +226,7 @@ function themeBox(u){if(!EDITING())return PH();const t=THM(u);
 function unit(u,view){
  crumbs(u);const T=UT[u.n],mi=/^mi\d+$/.test(view||"")?INVR()[+view.slice(2)]:null,v=view==="plans"?"plans":"";setCat(u);if(MCAT!==u.n){MCAT=u.n;MPICK.clear();MQ="";MT=""}
  const t=THM(u),sub=[t.tag&&`<span class="chip ttag ttag-${t.tag}">${tagName(t.tag)}</span>`,t.when&&esc(t.when),`${u.lessons.length} activities`].filter(Boolean).join(" · ");
- const menu=`<nav class="umenu noprint" aria-label="Area menu">${UVIEWS.map(([k,t])=>`<button data-go="u${u.n}${k?"-"+k:""}"${k===v?' class="on" aria-current="page"':""}>${t}</button>`).join("")}${(window.YCH_LEADS?window.YCH_LEADS.hubsFor(u.n):[]).map(x=>`<button data-go="hubs-${x.id}">${esc(x.title)}</button>`).join("")}</nav>`;
+ const menu=`<nav class="umenu noprint" aria-label="Area menu">${UVIEWS.map(([k,t])=>`<button data-go="u${u.n}${k?"-"+k:""}"${k===v?' class="on" aria-current="page"':""}>${t}</button>`).join("")}${(window.YCH_LEADS?window.YCH_LEADS.hubsFor(u.n).filter(x=>x!==window.YCH_LEADS.ctx((location.hash||"").slice(1),u.n)):[]).map(x=>`<button data-go="hubs-${x.id}">${esc(x.title)}</button>`).join("")}</nav>`;
  const cover=`<section class="ucover" style="background:${T.bg};box-shadow:inset 0 -14px 0 ${UC(u)},6px 6px 0 var(--line)"><div class="unum long" data-bind="tn:${u.n}">${esc(themeName(u))}</div><p data-bind="tf:${u.n}:desc">${esc(t.desc||u.desc)}</p><p class="tline" style="font-weight:700;opacity:.85">${sub}</p><span class="art" aria-hidden="true">${T.art}</span></section>`+themeBox(u);
  const body=v==="plans"?(EDITING()?`<p class="noprint pe-free"><button class="btn" data-act="newplan">Start a blank activity</button></p>`:PH("p"))+(u.lessons.length?`<div class="agrid">${u.lessons.map((l,i)=>lessonCard(u,l,i)).join("")}</div>`:`<p class="note">No activities yet.</p>`):mi?matDetail(u,mi):matHome(u);
  V().innerHTML=cover+menu+`<div class="upanel">${body}</div>`;wireMat(u)}
@@ -280,7 +287,7 @@ const TOUR={on:false,i:0,steps:[
  {go:"u1-plans",sel:".upanel .lk",t:"Pick an activity",x:"Each card is one job or skill, with a goal and how long it takes."},
  {go:"l1",sel:".pbox",t:"The activity plan",x:"Supplies, steps, how to help, choices, safety and what to write down."},
  {go:"u1",sel:".umenu",t:"Supplies list",x:"Each area lists what its activities use, with safety notes."},
- {go:"",sel:".crumbs",t:"Everything else is up here",x:"Cards, visuals, supplies, the daily schedule, rules, training and skills."},
+ {go:"",sel:".crumbs",t:"Everything else is up here",x:"Each hub has its own tab. After those come the tabs for everyone: cards, visuals, supplies, the daily schedule, rules, training and skills."},
  {go:"",sel:'.crumbs [data-go="help"]',t:"Help is always here",x:"Answers to common questions. You can take this tour again from there."}]};
 function tourStart(){TOUR.on=true;TOUR.i=0;tourGo()}
 function tourEnd(){TOUR.on=false;const t=$("#tour");if(t)t.remove();store.set("seen",1)}
@@ -314,7 +321,7 @@ function helpPage(){crumbs();setCat(null);
   ["Where do my check marks go?","They stay in this browser on this device. Another phone or computer starts fresh, and clearing your browser history erases them."],
   ["Can farmers use the site themselves?","Yes. The step strips, choice boards and activity pages are written in plain words. Open one on a tablet or print it."],
   ["How do I change something?","Tap Admin and type the PIN. Then tap any words, boxes or pictures to change them. It saves when you tap off."],
-  ["I lead an area. How do I change my pages?","Open {hubs|Lead hubs} and tap Lead sign in. Pick your hub and type your PIN. Your own hub and areas change right away. Changes to pages everyone uses go to the hub owner first."],
+  ["I lead an area. How do I change my pages?","Open your hub's tab and tap Lead sign in. Type your PIN. Your own hub and areas change right away. Changes to pages everyone uses go to the hub owner first."],
   ["How do I print a visual?","Open {visuals|Visuals}, tap Add to print on the pages you want, then Print. You can fit 1, 2, 4, 6 or 9 on a sheet. Use landscape and turn on background graphics."],
   ["Are these activities ready to use?","They're starter drafts. Check them against the person's plan, Hiram Farm's safety rules and the real space before you use them."],
   ["Can I count the training topics as required hours?","Ask the program director. Hiram Farm decides what counts and keeps the records."],
@@ -322,12 +329,12 @@ function helpPage(){crumbs();setCat(null);
  V().innerHTML=`<section class="card hpage"><h2>Help</h2><p class="lede">How to use the hub, in plain words.</p>
  <div class="hnav noprint"><button class="btn" data-act="tour">Take the 1-minute tour</button></div>
  <h3>Run an activity</h3><ol><li>Pick an <b>area</b> on the home page, then an <b>activity</b>.</li><li>Read <b>Safety</b> first and get the supplies.</li><li>Offer the <b>choices</b>.</li><li>Put the picture steps where the job happens.</li><li>Wait, then help only as much as needed.</li><li>Write down what the plan says to track.</li></ol>
- <h3>What each tab is for</h3><ul><li><b><span data-tn="find">Find</span>:</b> search, or narrow the list by AFLS, EF or SEL tag.</li><li><b><span data-tn="ta">Task analysis</span>:</b> break a job into steps, build routines, then show or print them. Pictures come from Visuals Studio.</li><li><b><span data-tn="lanyards">Lanyard cards</span>:</b> small cards for staff to carry.</li><li><b><span data-tn="visuals">Visuals</span>:</b> signs, steps, choice boards and staff sheets to print.</li><li><b><span data-tn="supplies">Supplies</span>:</b> what each area has and needs.</li><li><b><span data-tn="land">Land planning</span>:</b> map the land to scale, then plan crops, builds and dates.</li><li><b><span data-tn="day">Daily schedule</span>:</b> sample days, and how to support each part.</li><li><b><span data-tn="hubs">Lead hubs</span>:</b> one page for each lead, with their areas, jobs, notices and day.</li><li><b><span data-tn="req">Requirements</span>:</b> Ohio rules in plain words, with links.</li><li><b><span data-tn="train">Training</span>:</b> 10 topics for staff.</li><li><b><span data-tn="ref">Reference</span>:</b> the 12 skills and prompting.</li></ul>
+ <h3>What each tab is for</h3><p>The first tabs are the hubs. Each one has its own areas, activities, jobs, notices and day. The rest are for all staff.</p><ul><li><b><span data-tn="find">Find</span>:</b> search, or narrow the list by AFLS, EF or SEL tag.</li><li><b><span data-tn="ta">Task analysis</span>:</b> break a job into steps, build routines, then show or print them. Pictures come from Visuals Studio.</li><li><b><span data-tn="lanyards">Lanyard cards</span>:</b> small cards for staff to carry.</li><li><b><span data-tn="visuals">Visuals</span>:</b> signs, steps, choice boards and staff sheets to print.</li><li><b><span data-tn="supplies">Supplies</span>:</b> what each area has and needs.</li><li><b><span data-tn="land">Land planning</span>:</b> map the land to scale, then plan crops, builds and dates. It's inside the hub that has the Garden.</li><li><b><span data-tn="day">Daily schedule</span>:</b> sample days, and how to support each part.</li><li><b><span data-tn="req">Requirements</span>:</b> Ohio rules in plain words, with links.</li><li><b><span data-tn="train">Training</span>:</b> 10 topics for staff.</li><li><b><span data-tn="ref">Reference</span>:</b> the 12 skills and prompting.</li></ul>
  <h3>Questions</h3><div class="faq">${faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a).replace(/\{(\w+)\|([^}]+)\}/g,'<span data-tn="$1">$2</span>')}</p></details>`).join("")}</div>
  <p class="note">Pictures are from Microsoft's Fluent set (MIT license). Drafted by Caitlin Phillips, M.Ed., BCBA.</p></section>`}
 if(!store.get("seen",false)&&!location.hash)setTimeout(()=>$("#wel").classList.add("on"),300);
 /* lets edit.js (admin edit mode) reach the area looks and the current screen */
-window.YCH_APP={planTitle,themeName,UT,EXTRA,PE,LN,PLN,TK,tagOpts,lines,get redraw(){return redraw}};
+window.YCH_APP={bar,planTitle,themeName,UT,EXTRA,PE,LN,PLN,TK,tagOpts,lines,get redraw(){return redraw}};
 route();
 setTimeout(invLive,400);
 (function(){let was=EDITING();new MutationObserver(()=>{const now=EDITING();if(now!==was){was=now;if(!location.hash)crumbs();if(/^#(u\d+(-\w+)?|l\d+)$/.test(location.hash))route()}}).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});

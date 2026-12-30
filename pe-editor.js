@@ -52,7 +52,7 @@ function shareStamp(){
  const k=pageKey();if(/^vis-/.test(k))return;
  const was=n=>{const a=[];for(let x=n;x&&x!==view;x=x.parentElement)a.unshift([...x.parentElement.children].filter(c=>!c.classList.contains("pe-layer")&&!c.classList.contains("pe-draw")).indexOf(x));return "v."+a.join(".")};
  const name=(n,key)=>{if(n.dataset.pe)return;const old=was(n);n.dataset.pe=key;moveEdits(old,key)};
- view.querySelectorAll(".ucover:not(.lcover)").forEach((n,i)=>{if(!i)name(n,"s.c-"+k.replace(/-.*$/,""))});
+ view.querySelectorAll(".ucover:not(.lcover)").forEach((n,i)=>{if(!i)name(n,"s.c-"+(/^hubs-/.test(k)?k:k.replace(/-.*$/,"")))});
  {const h=k==="help"&&view.querySelector(".hpage>h2");if(h)name(h,"s.c-help.0")}
  if(isPlan(k))planStamp();
  view.querySelectorAll(HEADS).forEach(n=>{if(n.dataset.pe||n.dataset.bind||n.closest(".ucover,.pe-free,.pe-layer,button,a,[data-bind]")||n.querySelector("[data-bind]"))return;const t=norm(n.textContent);if(!t||/\d/.test(t)||t.length>70)return;name(n,"s.h-"+t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""))});
@@ -128,6 +128,7 @@ function nameTabs(){if(TD||TN)return;
 function renameTab(b){const k=b.dataset.go,was=b.dataset.was,now=norm(tabText(b).textContent),i=document.createElement("input");
  i.className="pe-tabname";i.value=now;i.maxLength=40;i.setAttribute("aria-label","Name of this tab");const fit=()=>i.style.width=Math.max(5,i.value.length+2)+"ch";fit();b.hidden=true;b.after(i);TN=i;i.focus();i.select();
  const done=keep=>{if(TN!==i)return;TN=null;const t=norm(i.value);i.remove();b.hidden=false;if(!keep||t===now){nameTabs();return}
+  if(/^hubs-/.test(k)){if(t&&LD)LD.rename(k.slice(5),t);nameTabs();return}/* a hub's name lives with its lead in Roles */
   snap();const sp=SP(true),p="s.c-"+(k||"home")+".0",d=Object.assign({},sp.el[p]);
   if(!t||t===was){delete d.t;delete d.o}else{d.t=t;d.o=TITLE[k]||was}
   if(Object.keys(d).length)sp.el[p]=d;else delete sp.el[p];save([SITE]);rerender();nameTabs();setTimeout(()=>say("Renamed everywhere"),0)};
@@ -135,7 +136,7 @@ function renameTab(b){const k=b.dataset.go,was=b.dataset.was,now=norm(tabText(b)
 document.addEventListener("click",e=>{const b=ON&&e.target.closest&&e.target.closest("#crumbs button[data-go]");if(!b||/^[ul]\d/.test(b.dataset.go)||(location.hash||"").slice(1)!==b.dataset.go||Date.now()-TDX<400)return;e.preventDefault();e.stopImmediatePropagation();const k=b.dataset.go;/* a fast second tap lands before the page has redrawn */setTimeout(()=>{const n=document.querySelector(`#crumbs button[data-go="${k}"]`);if(n&&!TN)renameTab(n)},b.getAttribute("aria-current")?0:120)},true);
 {const c=document.getElementById("crumbs");if(c)new MutationObserver(nameTabs).observe(c,{childList:true})}
 /* the order of the buttons in the top bar: drag them while editing. Home stays first. Saved in "_site" as tabs:[...], so it's the same on every page. */
-const tabBtns=()=>[...document.querySelectorAll("#crumbs button[data-go]")].filter(b=>b.dataset.go&&!/^[ul]\d/.test(b.dataset.go));
+const tabBtns=()=>[...document.querySelectorAll("#crumbs button[data-go]")].filter(b=>b.dataset.go&&!b.classList.contains("adminb")&&!/^[ul]\d/.test(b.dataset.go));
 function tabLook(L){L.forEach((b,i)=>{b.classList.remove("reqb","reqb2","helpb");b.classList.add(i?"reqb2":"reqb");b.dataset.n=i+1;b.title=ON?"Drag to move. Tap twice to rename.":""})}
 function orderTabs(){const L=tabBtns();if(!L.length)return;const o=(SP()||{}).tabs;
  /* a tab added to the site later goes next to the one it came after */
@@ -149,7 +150,7 @@ function saveTabs(before){const L=tabBtns(),k=L.map(b=>b.dataset.go);if(k.join()
    Only the CSS order changes until then, so touch dragging isn't interrupted. While editing, the bar opens into a bigger tray (pe-editor.css). */
 const TBAR=()=>document.getElementById("crumbs"),calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 const tabMid=n=>[n.offsetLeft+n.offsetWidth/2,n.offsetTop+n.offsetHeight/2];
-function setOrder(L){[...TBAR().children].forEach(n=>{n.style.order=L?(L.includes(n)?100+L.indexOf(n):n.matches(".pe-toggle")?999:0):""});(L||[]).forEach((n,i)=>n.dataset.n=i+1)}
+function setOrder(L){[...TBAR().children].forEach(n=>{n.style.order=L?(L.includes(n)?100+L.indexOf(n):n.matches(".pe-toggle")?999:n.matches(".adminb")?998:0):""});(L||[]).forEach((n,i)=>n.dataset.n=i+1)}
 document.addEventListener("pointerdown",e=>{const b=ON&&!e.button&&e.isPrimary!==false&&e.target.closest&&e.target.closest("#crumbs button[data-go]");if(!b||TD||!tabBtns().includes(b))return;const q=b.getBoundingClientRect(),L=tabBtns();TD={b,id:e.pointerId,x:e.clientX,y:e.clientY,ox:e.clientX-q.left,oy:e.clientY-q.top,was:L.map(x=>x.dataset.go).join(),L}});
 document.addEventListener("pointermove",e=>{const d=TD;if(!d||e.pointerId!==d.id)return;
  if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<7)return;d.on=1;const q=d.b.getBoundingClientRect(),g=d.g=document.createElement("div"),cs=getComputedStyle(d.b);g.textContent=norm(tabText(d.b).textContent);g.className="pe-tabghost";g.setAttribute("aria-hidden","true");Object.assign(g.style,{width:q.width+"px",height:q.height+"px",font:cs.font,background:cs.backgroundColor,color:cs.color});document.body.appendChild(g);d.b.classList.add("pe-tabslot");TBAR().classList.add("pe-tabbing");setOrder(d.L)}
@@ -1375,7 +1376,9 @@ pinBox.querySelector("input").addEventListener("keydown",e=>{if(e.key==="Enter")
 
 /* ---------- on / off ---------- */
 function setOn(v){if(v&&!ADM()){YE().askPin?YE().askPin(()=>setOn(true)):0;return}ON=!!v;if(!ON){grab.hidden=true;grabFor=null}lsSet(LS+"-on",ON);if(!ON){SHOWDEL=false;document.documentElement.classList.remove("pe-showdel")}document.documentElement.classList.toggle("pe-on",ON);if(!ON){samClose();TOOL="move";placeDraw();deselect();closeMenus();panel.hidden=true;pal.hidden=true;tip.classList.remove("show")}else{palDraw();if(!lsGet(LS+"-tip",0))tip.classList.add("show")}toggleBtn();drawSel();barState()}
-function toggleBtn(){const c=document.getElementById("crumbs");if(!c)return;let b=c.querySelector(".pe-toggle");if(!ADM()){if(b)b.remove();return}if(!b){b=document.createElement("button");b.type="button";b.className="pe-toggle";c.appendChild(b)}b.setAttribute("aria-pressed",ON);b.innerHTML=IC.pencil+(ON?"Editing":"Edit page")}
+/* the owner's own tab, next to Edit page */
+function adminTab(c){let a=c.querySelector(".adminb");if(!ADM()||LEAD||!LD){if(a)a.remove();return}if(!a){a=document.createElement("button");a.type="button";a.className="adminb";a.dataset.go="hubs";a.textContent="Lead hubs";a.title="Only you see this";c.insertBefore(a,c.querySelector(".pe-toggle"))}if(/^#(hubs|roles)$/.test(location.hash))a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}
+function toggleBtn(){const c=document.getElementById("crumbs");if(!c)return;adminTab(c);let b=c.querySelector(".pe-toggle");if(!ADM()){if(b)b.remove();return}if(!b){b=document.createElement("button");b.type="button";b.className="pe-toggle";c.appendChild(b)}b.setAttribute("aria-pressed",ON);b.innerHTML=IC.pencil+(ON?"Editing":"Edit page")}
 document.addEventListener("click",e=>{const b=e.target.closest(".pe-toggle");if(b){e.preventDefault();setOn(!ON)}});
 new MutationObserver(()=>{const c=document.getElementById("crumbs");if(c&&!c.querySelector(".pe-toggle")&&ADM())toggleBtn()}).observe(document.getElementById("crumbs")||document.body,{childList:true});
 window.addEventListener("hashchange",()=>{closeMenus();if(TOOL!=="move"&&TOOL!=="multi")setTool("move")});
