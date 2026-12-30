@@ -136,19 +136,36 @@ document.addEventListener("click",e=>{const b=ON&&e.target.closest&&e.target.clo
 {const c=document.getElementById("crumbs");if(c)new MutationObserver(nameTabs).observe(c,{childList:true})}
 /* the order of the buttons in the top bar: drag them while editing. Home stays first. Saved in "_site" as tabs:[...], so it's the same on every page. */
 const tabBtns=()=>[...document.querySelectorAll("#crumbs button[data-go]")].filter(b=>b.dataset.go&&!/^[ul]\d/.test(b.dataset.go));
-function tabLook(L){L.forEach((b,i)=>{b.classList.remove("reqb","reqb2","helpb");b.classList.add(i?"reqb2":"reqb");b.title=ON?"Drag to move. Tap twice to rename.":""})}
+function tabLook(L){L.forEach((b,i)=>{b.classList.remove("reqb","reqb2","helpb");b.classList.add(i?"reqb2":"reqb");b.dataset.n=i+1;b.title=ON?"Drag to move. Tap twice to rename.":""})}
 function orderTabs(){const L=tabBtns();if(!L.length)return;const o=(SP()||{}).tabs;
  /* a tab added to the site later goes next to the one it came after */
- if(o){const k=L.map(b=>b.dataset.go),a=o.filter(x=>k.includes(x));k.forEach((x,i)=>{if(!a.includes(x))a.splice(i?a.indexOf(k[i-1])+1:0,0,x)});const par=L[0].parentNode;if(a.some((x,i)=>x!==k[i]))a.forEach(x=>par.appendChild(L.find(b=>b.dataset.go===x)))}
+ if(o){const k=L.map(b=>b.dataset.go),a=o.filter(x=>k.includes(x));k.forEach((x,i)=>{if(!a.includes(x))a.splice(i?a.indexOf(k[i-1])+1:0,0,x)});if(a.some((x,i)=>x!==k[i]))putTabs(a.map(x=>L.find(b=>b.dataset.go===x)))}
  tabLook(tabBtns())}
+/* put the tabs in this order, and leave Home and Edit page where they are */
+function putTabs(N){const L=tabBtns(),par=L[0].parentNode,end=L[L.length-1].nextSibling;N.forEach(n=>par.insertBefore(n,end))}
 function saveTabs(before){const L=tabBtns(),k=L.map(b=>b.dataset.go);if(k.join()===before)return;snap();SP(true).tabs=k;save([SITE]);tabLook(L);setTimeout(()=>say("Tab moved on every page"),0)}
 
-document.addEventListener("pointerdown",e=>{const b=ON&&!e.button&&e.target.closest&&e.target.closest("#crumbs button[data-go]");if(!b||!tabBtns().includes(b))return;TD={b,id:e.pointerId,x:e.clientX,y:e.clientY,was:tabBtns().map(x=>x.dataset.go).join()};});
-document.addEventListener("pointermove",e=>{if(!TD||e.pointerId!==TD.id)return;if(!TD.on){if(Math.hypot(e.clientX-TD.x,e.clientY-TD.y)<7)return;TD.on=1;TD.b.classList.add("pe-tabdrag");try{TD.b.setPointerCapture(e.pointerId)}catch(x){}}
- e.preventDefault();const L=tabBtns(),i=L.indexOf(TD.b),t=L.find(b=>{const r=b.getBoundingClientRect();return b!==TD.b&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top-4&&e.clientY<=r.bottom+4});if(!t)return;
- const r=t.getBoundingClientRect(),mid=r.left+r.width/2,j=L.indexOf(t);if(j>i&&e.clientX>mid)t.after(TD.b);else if(j<i&&e.clientX<mid)t.before(TD.b)});
-const tabEnd=e=>{if(!TD||e.pointerId!==TD.id)return;const d=TD;TD=null;if(!d.on)return;d.b.classList.remove("pe-tabdrag");TDX=Date.now();saveTabs(d.was)};
-document.addEventListener("pointerup",tabEnd);document.addEventListener("pointercancel",tabEnd);
+/* dragging (from ycarehub): a copy follows the pointer, a dashed spot shows where the tab will land, the others slide over, and it snaps in when let go.
+   Only the CSS order changes until then, so touch dragging isn't interrupted. While editing, the bar opens into a bigger tray (pe-editor.css). */
+const TBAR=()=>document.getElementById("crumbs"),calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+const tabMid=n=>[n.offsetLeft+n.offsetWidth/2,n.offsetTop+n.offsetHeight/2];
+function setOrder(L){[...TBAR().children].forEach(n=>{n.style.order=L?(L.includes(n)?100+L.indexOf(n):n.matches(".pe-toggle")?999:0):""});(L||[]).forEach((n,i)=>n.dataset.n=i+1)}
+document.addEventListener("pointerdown",e=>{const b=ON&&!e.button&&e.isPrimary!==false&&e.target.closest&&e.target.closest("#crumbs button[data-go]");if(!b||TD||!tabBtns().includes(b))return;const q=b.getBoundingClientRect(),L=tabBtns();TD={b,id:e.pointerId,x:e.clientX,y:e.clientY,ox:e.clientX-q.left,oy:e.clientY-q.top,was:L.map(x=>x.dataset.go).join(),L}});
+document.addEventListener("pointermove",e=>{const d=TD;if(!d||e.pointerId!==d.id)return;
+ if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<7)return;d.on=1;const q=d.b.getBoundingClientRect(),g=d.g=document.createElement("div"),cs=getComputedStyle(d.b);g.textContent=norm(tabText(d.b).textContent);g.className="pe-tabghost";g.setAttribute("aria-hidden","true");Object.assign(g.style,{width:q.width+"px",height:q.height+"px",font:cs.font,background:cs.backgroundColor,color:cs.color});document.body.appendChild(g);d.b.classList.add("pe-tabslot");TBAR().classList.add("pe-tabbing");setOrder(d.L)}
+ e.preventDefault();d.g.style.left=e.clientX-d.ox+"px";d.g.style.top=e.clientY-d.oy+"px";
+ /* the nearest spot wins, even when the pointer is a little outside the tray */
+ const c=TBAR(),o=c.getBoundingClientRect(),px=e.clientX-d.ox+d.b.offsetWidth/2-o.left-c.clientLeft,py=e.clientY-d.oy+d.b.offsetHeight/2-o.top-c.clientTop,far=n=>{const m=tabMid(n);return Math.hypot(m[0]-px,(m[1]-py)*2)};
+ const here=far(d.b),t=d.L.reduce((a,n)=>far(n)<far(a)?n:a,d.b);if(t===d.b)return;
+ const old=new Map([...c.children].map(n=>[n,[n.offsetLeft,n.offsetTop]])),prev=d.L,N=prev.filter(n=>n!==d.b);N.splice(prev.indexOf(t),0,d.b);setOrder(N);
+ if(far(d.b)>=here){setOrder(prev);return}
+ d.L=N;if(!calm())old.forEach((v,n)=>{const dx=v[0]-n.offsetLeft,dy=v[1]-n.offsetTop;if(n!==d.b&&(dx||dy)&&n.animate)n.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:"none"}],{duration:170,easing:"ease-out"})})});
+const tabEnd=(e,drop)=>{const d=TD;if(!d||(e&&e.pointerId!==d.id))return;TD=null;if(!d.on)return;TDX=Date.now();if(drop!==false)putTabs(d.L);setOrder(null);TBAR().classList.remove("pe-tabbing");
+ const q=d.b.getBoundingClientRect(),g=d.g,fin=()=>{g.remove();d.b.classList.remove("pe-tabslot")};
+ if(g.animate&&!calm()){const w=g.getBoundingClientRect();g.animate([{transform:"none"},{transform:`translate(${q.left-w.left}px,${q.top-w.top}px)`}],{duration:150,easing:"ease-out",fill:"forwards"}).finished.then(fin,fin)}else fin();
+ if(drop!==false)saveTabs(d.was);nameTabs()};
+document.addEventListener("pointerup",e=>tabEnd(e));document.addEventListener("pointercancel",e=>tabEnd(e,false));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&TD&&TD.on){e.preventDefault();e.stopImmediatePropagation();tabEnd(null,false)}},true);
 document.addEventListener("click",e=>{if(Date.now()-TDX<400&&e.target.closest&&e.target.closest("#crumbs")){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener("keydown",e=>{const b=ON&&e.shiftKey&&/^Arrow(Left|Right)$/.test(e.key)&&e.target.closest&&e.target.closest("#crumbs button[data-go]");if(!b)return;const L=tabBtns(),i=L.indexOf(b),n=L[i+(e.key==="ArrowLeft"?-1:1)];if(i<0||!n)return;e.preventDefault();e.stopImmediatePropagation();const was=L.map(x=>x.dataset.go).join();e.key==="ArrowLeft"?n.before(b):n.after(b);b.focus();saveTabs(was)},true);
 function applyShared(){const sp=SP();if(sp)for(const path in sp.el)if(!isM(path))view.querySelectorAll(`[data-pe="${CSS.escape(path)}"]`).forEach(n=>{if(typing&&typing.node===n)return;let d=sp.el[path];if(isPlan(pk)){const s=scopeOf(path);if(s!=="site"){d=lookOnly(ST(path).el[path]);if(sp.el[path].t!=null){d.t=sp.el[path].t;d.o=sp.el[path].o}}}applyEl(n,d)});nameTabs()}
